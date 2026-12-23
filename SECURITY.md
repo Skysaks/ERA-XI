@@ -25,6 +25,7 @@ dependencies already tracked upstream, and findings that require a compromised d
 - Every request to the room API is size-capped, schema-validated (zod, strict objects) and
   rate-limited per address; scores are recomputed server-side from the picks.
 - Hidden picks are redacted per viewer until a round is revealed.
+- The published standalone build carries a CSP that forbids any network access.
 - Production responses send a same-origin Content-Security-Policy, HSTS, `nosniff`,
   `X-Frame-Options: DENY` and a restrictive Permissions-Policy.
 - Challenge links are self-verifying: replayed by the engine, a forged score is rejected.
