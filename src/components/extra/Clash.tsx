@@ -36,6 +36,7 @@ export function Clash({ onBack, mine, a: a0, b: b0 }: { onBack: () => void; mine
     setEditing(null);
   };
   const kick = () => setGames((x) => [playMatch(sides[0], sides[1], rngFor(freshSeed(), "kick"), false), ...x]);
+  const [pw, pl] = [Math.round(p.win * 100), Math.round(p.loss * 100)];
   const last = games[0];
   const series = [games.filter((m) => m.winner === 0).length, games.filter((m) => m.winner === null).length, games.filter((m) => m.winner === 1).length] as const;
   const color = (i: 0 | 1) => (pair[i] === ME ? "var(--color-volt)" : getClub(getClubEra(pair[i]).clubId).color);
@@ -75,9 +76,9 @@ export function Clash({ onBack, mine, a: a0, b: b0 }: { onBack: () => void; mine
           <span style={{ width: `${p.loss * 100}%`, background: color(1) }} />
         </div>
         <div className="mt-1.5 grid grid-cols-3 text-[12.5px] text-ash-2">
-          <Chance label={g("clash.win")} v={p.win} />
-          <Chance label={g("clash.draw")} v={p.draw} center />
-          <Chance label={g("clash.win")} v={p.loss} right />
+          <Chance label={g("clash.win")} v={pw} />
+          <Chance label={g("clash.draw")} v={100 - pw - pl} center />
+          <Chance label={g("clash.win")} v={pl} right />
         </div>
         <p className="mt-1 text-[12px] text-ash">{g("clash.over90")}</p>
       </section>
@@ -120,7 +121,7 @@ export function Clash({ onBack, mine, a: a0, b: b0 }: { onBack: () => void; mine
 function Chance({ label, v, center = false, right = false }: { label: string; v: number; center?: boolean; right?: boolean }) {
   return (
     <span className={center ? "text-center" : right ? "text-right" : ""}>
-      <b className="font-display text-[22px] font-bold leading-none text-chalk tnum">{Math.round(v * 100)}%</b> {label}
+      <b className="font-display text-[22px] font-bold leading-none text-chalk tnum">{v}%</b> {label}
     </span>
   );
 }
