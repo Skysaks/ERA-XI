@@ -7,6 +7,8 @@
 import { createRoot } from "react-dom/client";
 import { GameApp } from "@/components/GameApp";
 import type { RoomPlatform } from "@/components/DuelApp";
+import { captureInstallPrompt } from "@/platform/install";
+import { isSite, registerSite } from "@/shell/pwa";
 import { PresenceTransport, type PresenceChannel, type RoomTransport } from "@/multiplayer";
 
 const TOKEN_RE = /^[A-Za-z0-9_-]{40,600}$/;
@@ -68,6 +70,8 @@ const presenceRooms: RoomPlatform = {
 
 const root = document.getElementById("era-xi-root");
 if (root) {
+  if (isSite()) captureInstallPrompt();
+  registerSite();
   const hash = window.location.hash.slice(1);
   const room = ROOM_RE.exec(hash)?.[1] ?? null;
   createRoot(root).render(
@@ -83,6 +87,7 @@ if (root) {
       imageSharing={false}
       rooms={presenceRooms}
       initialRoom={room}
+      installable={isSite()}
     />,
   );
 }

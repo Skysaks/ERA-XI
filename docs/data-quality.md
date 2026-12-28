@@ -300,3 +300,22 @@ None.
 - ziani: at Lens 1997–2002 and Nantes 1999–2001 at the same time
 - era context river-1996: league 1997 listed twice (fine for split seasons)
 - era context club-america-1984: league 1985 listed twice (fine for split seasons)
+
+## V4.0 — ratings checked against results (engine 9)
+
+Until V3.0 a rating was an editorial level and nothing contradicted it. V4.0 confronts the levels with what happened on the pitch, then corrects them, `src/data/revisions.ts`.
+
+| Check | Compared with | Before | After |
+|---|---|---|---|
+| 197 national sides | Elo over 49,000 internationals | correlation 0.84, typical gap 1.5 points | 0.93, 0.9 |
+| Sides from the five major leagues | Elo over a million club matches, league by league | 0.87, 1.1 | 0.94, 0.7 |
+| Same man, same years, two sides | his other version | 141 pairs 5 points or more apart | 6 |
+| Finishing of forwards | goals scored for the national team | 0.59 | 0.63 |
+
+Reading these figures: the corrections were made *from* these results, so the "after" column shows how far they went, not an independent proof. Just under half of each gap is closed and never more than 1.6 points: a national side is judged on few matches, and a season does not say everything about eleven men. Legends (96 and above) only move to agree with their other versions.
+
+Limits: leagues outside the five major ones are hardly touched, since cross-league club results are too few to compare them. The databases used for checking are not in this repository and nothing from them ships with the game.
+
+29 clubs joined in V4.0 (Basel, Rosenborg, Tigres, Mamelodi Sundowns, Foggia, Hoffenheim…). Names, positions and nationalities were cross-checked against the rest of the dataset; coaches and honours are shown only for the seven whose list was read at the source.
+
+One identity was wrong: Portugal 2004's Cristiano Ronaldo had a stray id and did not count as himself. Fixed in engine 9; old links still find the old row.

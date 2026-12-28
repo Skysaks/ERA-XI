@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import type { DraftState } from "@/types";
 import { formationOf, getFormation } from "@/engine";
-import { parOfDraw, type Par } from "@/games/par";
+import { parSteps, type Par } from "@/games/par";
+import { inSlices } from "@/shell/slices";
 import { Pitch } from "../Pitch";
 import { useExtra } from "./kit";
 
@@ -13,9 +14,13 @@ export function ParOfDraw({ draft, onCup }: { draft: DraftState; onCup: () => vo
   const [par, setPar] = useState<Par | null>(null);
   const [open, setOpen] = useState(false);
   useEffect(() => {
-    // About 60 ms of search: after the score is on screen, never before.
-    const id = setTimeout(() => setPar(parOfDraw(draft)), 350);
-    return () => clearTimeout(id);
+    // After the score is on screen, and in slices: scrolling never waits for it.
+    let stop = () => {};
+    const id = setTimeout(() => (stop = inSlices(parSteps(draft), setPar)), 350);
+    return () => {
+      clearTimeout(id);
+      stop();
+    };
   }, [draft]);
   return (
     <section className="mt-2 rounded-[14px] border border-line bg-ink-2 px-4 py-3" aria-busy={!par}>

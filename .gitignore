@@ -43,3 +43,7 @@ Thumbs.db
 !/SECURITY.md
 !/CALIBRATION.md
 !/MULTIPLAYER_QA.md
+
+# native projects are generated (mobile/README.md)
+mobile/android
+mobile/ios

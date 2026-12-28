@@ -83,9 +83,8 @@ const SHORT_NAMES: Record<string, string> = {
 };
 
 export function slugify(s: string): string {
-  return s
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
+  // Most names are plain ASCII: skip the Unicode work for them (sixteen thousand rows at start-up).
+  return (/^[\x20-\x7e]*$/.test(s) ? s : s.normalize("NFD").replace(/[\u0300-\u036f]/g, ""))
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
@@ -246,9 +245,20 @@ for (const { raw, since } of RAW_WITH_SINCE) {
   const id = `${raw.team}-${raw.start}`;
   if (REVISIONS[id] === undefined) register(raw, raw.players, id, since);
   else {
-    register(raw, raw.players, id, since, REVISION_SINCE - 1);
     register(raw, reviseRows(id, raw.players), id + REVISED, REVISION_SINCE);
   }
+}
+
+/** The versions a revision replaced: only an old link, a saved run or a replay needs them, so they are read on first request. */
+let supersededLoaded = false;
+function loadSuperseded(): boolean {
+  if (supersededLoaded) return false;
+  supersededLoaded = true;
+  for (const { raw, since } of RAW_WITH_SINCE) {
+    const id = `${raw.team}-${raw.start}`;
+    if (REVISIONS[id] !== undefined) register(raw, raw.players, id, since, REVISION_SINCE - 1);
+  }
+  return true;
 }
 
 // ── lazy PlayerEra materialisation ──
@@ -281,7 +291,7 @@ export function getClub(id: string): Team {
 export const getTeam = getClub;
 
 export function getClubEra(id: string): ClubEra {
-  const c = clubEras.get(id);
+  const c = clubEras.get(id) ?? (loadSuperseded() ? clubEras.get(id) : undefined);
   if (!c) throw new Error(`Unknown era ${id}`);
   return c;
 }
@@ -289,7 +299,7 @@ export function getClubEra(id: string): ClubEra {
 export function getPlayerEra(id: string): PlayerEra {
   let p = parsed.get(id);
   if (!p) {
-    const eraId = playerEraToEra.get(id);
+    const eraId = playerEraToEra.get(id) ?? (loadSuperseded() ? playerEraToEra.get(id) : undefined);
     if (!eraId) throw new Error(`Unknown player ${id}`);
     materialiseEra(eraId);
     p = parsed.get(id);
@@ -299,15 +309,16 @@ export function getPlayerEra(id: string): PlayerEra {
 }
 
 export function hasClubEra(id: string): boolean {
-  return clubEras.has(id);
+  return clubEras.has(id) || (loadSuperseded() && clubEras.has(id));
 }
 
 export function hasPlayerEra(id: string): boolean {
-  return playerEraToEra.has(id);
+  return playerEraToEra.has(id) || (loadSuperseded() && playerEraToEra.has(id));
 }
 
 /** Every PlayerEra id of one player across eras (e.g. Messi 2008–12, 2014–18, 2018–21…), oldest first; as an engine knew them, or today. */
 export function playerEraIdsOf(playerId: string, engineVersion?: number): string[] {
+  if (engineVersion !== undefined && engineVersion < REVISION_SINCE) loadSuperseded();
   const ids = versionsOf.get(playerId);
   if (!ids) return [];
   const known = (id: string) => {
@@ -425,7 +436,12 @@ export function erasForEngine(engineVersion: string): readonly ClubEra[] {
   const v = Number(engineVersion);
   const hit = byEngine.get(v);
   if (hit) return hit;
-  const list = [...clubEras.values()].filter((e) => e.since <= v && (e.until ?? Infinity) >= v);
+  if (v < REVISION_SINCE) loadSuperseded();
+  const list = RAW_WITH_SINCE.flatMap(({ raw }) => {
+    const id = `${raw.team}-${raw.start}`;
+    const e = clubEras.get(REVISIONS[id] !== undefined && v >= REVISION_SINCE ? id + REVISED : id)!;
+    return e.since <= v ? [e] : [];
+  });
   byEngine.set(v, list);
   return list;
 }

@@ -8,6 +8,9 @@ const isProd = process.env.NODE_ENV === "production";
  * bootstrap without a per-request nonce; 'unsafe-eval' is only needed by the dev server, so the
  * policy is applied to production builds only.
  */
+/** Sites allowed to frame the hosted version, e.g. EMBED_ORIGINS="https://example.com https://www.example.com" (docs/INTEGRATION.md). */
+const embedOrigins = (process.env.EMBED_ORIGINS ?? "").split(/\s+/).filter((o) => /^https:\/\/[\w.-]+(:\d+)?$/.test(o));
+
 const csp = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline'",
@@ -21,14 +24,15 @@ const csp = [
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
-  "frame-ancestors 'none'",
+  `frame-ancestors ${embedOrigins.length ? `'self' ${embedOrigins.join(" ")}` : "'none'"}`,
 ].join("; ");
 
 const securityHeaders = [
   ...(isProd ? [{ key: "Content-Security-Policy", value: csp }] : []),
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
   { key: "X-Content-Type-Options", value: "nosniff" },
-  { key: "X-Frame-Options", value: "DENY" },
+  // Older browsers only know this header, which cannot name an address: it stays unless framing was opened on purpose.
+  ...(embedOrigins.length ? [] : [{ key: "X-Frame-Options", value: "DENY" }]),
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()" },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },

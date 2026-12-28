@@ -30,6 +30,8 @@ export interface Settings {
   motion: Motion;
   highContrast: boolean;
   largeText: boolean;
+  /** Offers and picks read aloud by the device's own voice. */
+  voice: boolean;
   /** Anonymous product analytics (no personal data). */
   analytics: boolean;
   leaderboards: boolean;
@@ -49,6 +51,7 @@ export const DEFAULT_SETTINGS: Settings = {
   motion: "system",
   highContrast: false,
   largeText: false,
+  voice: false,
   analytics: true,
   leaderboards: false,
   publicProfile: false,
@@ -73,6 +76,7 @@ export function sanitizeSettings(raw: unknown): Settings {
     motion: r.motion === "full" || r.motion === "reduced" ? r.motion : "system",
     highContrast: bool(r.highContrast, d.highContrast),
     largeText: bool(r.largeText, d.largeText),
+    voice: bool(r.voice, d.voice),
     analytics: bool(r.analytics, d.analytics),
     leaderboards: bool(r.leaderboards, d.leaderboards),
     publicProfile: bool(r.publicProfile, d.publicProfile),

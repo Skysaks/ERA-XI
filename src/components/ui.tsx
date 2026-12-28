@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { useRef, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { useI18n } from "@/i18n/react";
 import { LANGS, LANG_LABEL, LANG_NAME } from "@/i18n";
+import { useDialog } from "@/shell/a11y";
 import { sponsorFor, type SponsorSlot } from "@/platform/sponsor";
 
 type Variant = "primary" | "secondary" | "ghost";
@@ -50,17 +51,13 @@ export function Tag({ children, tone = "neutral" }: { children: ReactNode; tone?
 /** Bottom sheet on mobile, centred panel on desktop. Esc / backdrop closes. */
 export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
   const { t } = useI18n();
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  const box = useRef<HTMLDivElement>(null);
+  useDialog(box, open, onClose);
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label={title}>
-      <button type="button" aria-label={t("common.close")} className="absolute inset-0 bg-ink/70 animate-fade" onClick={onClose} />
-      <div className="relative max-h-[92dvh] w-full max-w-[480px] overflow-y-auto overscroll-contain rounded-t-[20px] border border-line bg-ink-2 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 animate-sheet sm:rounded-[20px] sm:pb-5 sm:animate-rise">
+      <button type="button" tabIndex={-1} aria-hidden className="absolute inset-0 bg-ink/70 animate-fade" onClick={onClose} />
+      <div ref={box} tabIndex={-1} className="relative max-h-[92dvh] w-full max-w-[480px] overflow-y-auto overscroll-contain outline-none rounded-t-[20px] border border-line bg-ink-2 px-4 pb-[max(16px,env(safe-area-inset-bottom))] pt-3 animate-sheet sm:rounded-[20px] sm:pb-5 sm:animate-rise">
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-chalk/20 sm:hidden" />
         <div className="mb-3 flex items-center justify-between">
           <h2 className="font-display text-[22px] font-bold uppercase tracking-[0.04em]">{title}</h2>

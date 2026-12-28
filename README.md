@@ -13,20 +13,23 @@ A one-minute football drafting game. Eleven club + era draws, one pick per draw,
 
 ![Clash of Eras: Brazil 1970 against France 1998](docs/captures/choc-des-epoques.png)
 
-**V3.0 at a glance**
+**V4.0 at a glance**
 
 - 16 rulesets (Classic, Daily XI, Football IQ, Nations, Era Lock, Champions, Cult XI, Gauntlet, Blitz…), 13 formations
 - **Live Duel** (1v1, simultaneous hidden picks, server-authoritative) and **Party rooms** (2–8 players)
-- **Extra Time**: six games around the draft, all offline
+- **Your double**: a rival that learns, on your device, how you draft, then plays you on the same draw
+- **Find anything** (`/` or Ctrl/⌘ K): players, sides, modes and settings in one field
+- **Extra Time**: more games around the draft, all offline
   - *Dynasty*: found a club in the 1950s–70s and rebuild it for six decades while the squad ages
   - *Legends Cup*: your XI against 31 national sides at their best, groups to final
   - *Clash of Eras*: any side against any other, with the odds and the scorers
   - *The Thread* and *Mystery Career*: two puzzles a day, the same for everyone
   - *Almanac*: every player and every side, searchable
 - **Par of the draw**: after each season, the best XI that was in your offers and how close you came
-- Dataset: 227 teams (165 clubs, 62 nations), 584 eras from 1930 to the 2026 World Cup, 8,905 player-eras, 5,949 players, with ERA XI's own rating model (no commercial game's ratings are used)
-- French, English and Spanish · installable PWA, playable offline · single-file standalone build
-- Pure TypeScript engine, deterministic seeded draws and simulation, 226 automated tests, end-to-end and two-browser multiplayer playtests
+- Dataset: 255 teams (193 clubs, 62 nations), 613 eras from 1930 to the 2026 World Cup, 9,433 player-eras, 6,348 players. ERA XI's own ratings, [checked against real results](docs/data-quality.md) (no commercial game's ratings are used)
+- French, English and Spanish · keyboard, screen reader and read-aloud play
+- One game, every format: offline file, website, installable app, [a tag for another site](docs/INTEGRATION.md), [iOS and Android project](mobile/README.md)
+- Pure TypeScript engine, deterministic seeded draws and simulation, 233 automated tests, end-to-end and two-browser multiplayer playtests
 
 ## Run it
 
@@ -41,6 +44,7 @@ npx next start -p 3001 & node e2e/run.mjs   # end-to-end suite against the produ
 npm run qa:duel            # two-browser Live Duel playtest (BASE=http://localhost:3001)
 npm run validate:data      # dataset validation + quality report
 npm run build:standalone   # dist/era-xi.html — the whole game in one self-contained file
+npm run build:site         # dist/site/ — installable web app, tag for other sites
 ```
 
 Requires Node.js 20.9 or later. Optional: `NEXT_PUBLIC_SITE_URL` sets the absolute base for OpenGraph URLs (see `.env.example`).
@@ -54,10 +58,11 @@ Browser scripts (`e2e/`, `scripts/playtest-*.mjs`, `scripts/audit-mobile.mjs`, `
 ```
 src/
   types/        Domain types (Player, PlayerEra, ClubEra, Formation, DraftState, SeasonResult…)
-  data/         Dataset: 165 clubs + 62 nations, 584 eras (1930 → 2026), 8,905 PlayerEras, 5,949 players
+  data/         Dataset: 193 clubs + 62 nations, 613 eras (1930 → 2026), 9,433 PlayerEras, 6,348 players
     champions.ts        European Cup / Champions League winners table (drives the Champions mode)
     teams.ts            team registry (display names isolated for licensing swaps)
-    eras/*.ts           one file per period or region (V3.0: v3-*.ts)
+    eras/*.ts           one file per period or region (V4.0: v4-clubs.ts)
+    revisions.ts        ratings revision r2 (engine 9), applied over the original rows
     archetypes.ts       19 role archetypes → attributes; derived rating
     opponents.ts        ERA LEAGUE: 52 iconic sides in 4 tiers
     index.ts            lazy registry (ids eager, PlayerEra parsed per era on first use)
@@ -85,7 +90,9 @@ src/
     world.ts            the dataset as people and dressing rooms (namesakes told apart, search)
     match.ts            a side at its best, chances, one match with its scorers
     dynasty.ts, cup.ts, thread.ts, mystery.ts, par.ts   one file per game
+    double.ts           a preference model fitted to your own runs, on the device
     i18n.ts, store.ts   texts (three languages side by side), progress on this device
+  shell/        What surrounds the game: focus, Back button, voice, frames, installation, sliced work
   multiplayer/  Rooms — framework-free, transport-agnostic
     roomEngine.ts       authoritative pure reducer (applyIntent), redacted snapshots, verified scores
     server.ts           RoomServer (create/join/intent/poll/results/sweep) — wrapped by the API routes
@@ -104,7 +111,7 @@ src/
   utils/        analytics (provider-agnostic), share card (canvas)
   app/          Next.js routes: /, /c/[token] (+ OpenGraph image), /r/[code] (room link), /api/rooms, /api/rooms/[code]
   standalone.tsx  single-file build entry
-tests/          16 suites, 226 tests (engine, data integrity, i18n, multiplayer, API hardening, one suite per release)
+tests/          18 suites, 233 tests (engine, data integrity, i18n, multiplayer, API hardening, one suite per release)
 scripts/        calibration, Playwright playtests, standalone build
 ```
 
@@ -132,11 +139,11 @@ scripts/        calibration, Playwright playtests, standalone build
 
 11. **Analytics** are typed events (`landing_view` … `share_clicked`, full list in `src/utils/analytics.ts`) behind `setAnalyticsSink()`. Default sink buffers in memory and logs in dev. Plug any provider without touching components.
 
-12. **Security.** The room API never trusts a request: bodies are size-capped (4 KB) and schema-validated (zod, strict), scores are recomputed server-side from the picks, an opponent's picks stay hidden until both have locked, seat tokens travel in a header, and every endpoint is rate-limited per address. Production responses carry a strict Content-Security-Policy (same-origin only), HSTS, `nosniff`, `frame-ancestors 'none'` and a restrictive Permissions-Policy. No third-party scripts, fonts or trackers are loaded.
+12. **Security.** The room API never trusts a request: bodies are size-capped (4 KB) and schema-validated (zod, strict), scores are recomputed server-side from the picks, an opponent's picks stay hidden until both have locked, seat tokens travel in a header, and every endpoint is rate-limited per address. Production responses carry a strict Content-Security-Policy (same-origin only), HSTS, `nosniff`, `frame-ancestors 'none'` unless `EMBED_ORIGINS` names a site and a restrictive Permissions-Policy. No third-party scripts, fonts or trackers are loaded.
 
 ## Known limitations
 
-- **Dataset is editorial, and the expansion half is less verified** (see `ratingConfidence`). The 122 eras added in V1.3 were authored from football knowledge with a validator (structure, positions, levels, namesakes) and only partial source checks (some finals line-ups and federation squad lists). Expect a few wrong squad members or debatable levels, especially pre-1980. `data-authoring/GUIDE.md` + `scripts/validate-data.ts` are the correction workflow. 8,905 PlayerEras with judgement-based levels; attributes come from 19 archetype templates plus per-player traits. Credible enough for real dilemmas, not a statistics product. Pre-1980 ratings carry `ratingConfidence: low`. Some classic squads have only 11–12 players (listed in `docs/data-quality.md`).
+- **Dataset is editorial, and the expansion half is less verified** (see `ratingConfidence`). The 122 eras added in V1.3 were authored from football knowledge with a validator (structure, positions, levels, namesakes) and only partial source checks (some finals line-ups and federation squad lists). Expect a few wrong squad members or debatable levels, especially pre-1980. `data-authoring/GUIDE.md` + `scripts/validate-data.ts` are the correction workflow. 9,433 PlayerEras with judgement-based levels; attributes come from 19 archetype templates plus per-player traits. Credible enough for real dilemmas, not a statistics product. Pre-1980 ratings carry `ratingConfidence: low`. Some classic squads have only 11–12 players (listed in `docs/data-quality.md`).
 - **V2.0 and V3.0 eras were cross-checked, not line-by-line verified.** V3.0 World Cup squads were compared with the open Fjelstul World Cup Database (1,451 rows, about 99% agreement after corrections) and the 2026 squads with an open squad list; club squads were checked by name, nationality and age, which cannot catch every wrong season. 58 club eras have no coach or honours shown, because those were not checked. Six identity merges are known (`julio-cesar`, `poulsen`, `danilo`, `perea`, `vargas`, `toni`): their ids stay as they are so old links replay, and Extra Time tells the men apart. Coverage is Europe-heavy: 78% of PlayerEras by team country (South America 13%, Africa 4.3%, Asia/Oceania 2.5%, North/Central America 2.1%).
 - **Extra Time progress is local** (its own storage key). The daily puzzles use the UTC date, like the Daily XI. The Par of the draw is a local search: the XI shown is the best one found, not a proof that none is better.
 - **Keeper trap.** A draft can end without a goalkeeper if every keeper offered is skipped; it is heavily punished (by design) and flagged three ways, but it remains the most common cause of very low scores in bot testing.
@@ -157,7 +164,9 @@ scripts/        calibration, Playwright playtests, standalone build
 - **Server metadata** (page titles, OpenGraph image) stays in English; only the app is localized.
 - Duel results skip the 38-match reveal animation (both players land on the result together).
 - E2E (`e2e/run.mjs`) and the mobile audit run locally against a production build with the bundled Chromium; CI (GitHub Actions) runs typecheck, lint, unit tests, the build and a dependency audit, not the browser suites. Real iOS Safari was not available: iOS behaviour (dvh, safe areas, standalone PWA) is covered by CSS assumptions and Chromium mobile emulation only.
-- **Android back / iOS swipe-back inside a sheet** closes the screen state the app tracks, not the sheet itself (sheets don't push history entries). Escape / backdrop / ✕ close them.
+- **Revised ratings remain estimates.** Results say how a side did, not how each man played; leagues outside the five major ones are hardly corrected (`docs/data-quality.md`).
+- **Your double** knows six traits only, and learns from the last 24 runs kept on this device.
+- **Native projects** are generated and checked, not compiled or tried on a device.
 - **V1.4 — not built, by necessity:** "Left foot only" needs footedness per player, which the dataset does not have ("One player per nation" became possible with V1.7 nationality data). Push notifications need a push backend + VAPID keys. Accounts, cloud sync, leaderboards and ERA+ billing are architecture only. Pick popularity needs a backend aggregating real picks. Analytics events stay in memory until a sink is configured; wire consent as opt-in before adding a remote sink in the EU.
 - **Resume is one slot** per device: starting a new solo draft replaces the saved one once its first pick is made.
 - **Artifact build** has no service worker/install (the platform serves the page); everything else in V1.4 works there.
@@ -170,7 +179,7 @@ scripts/        calibration, Playwright playtests, standalone build
 
 ## Documentation
 
-- [`docs/CHANGELOG.md`](docs/CHANGELOG.md) — what each version (V1.1 → V3.0) changed and why
+- [`docs/CHANGELOG.md`](docs/CHANGELOG.md) — what each version (V1.1 → V4.0) changed and why
 - [`CALIBRATION.md`](CALIBRATION.md) and `docs/calibration-*.md` — season-model calibration
 - [`docs/multiplayer-audit.md`](docs/multiplayer-audit.md) and [`MULTIPLAYER_QA.md`](MULTIPLAYER_QA.md) — Live Duel audit and manual QA script
 - [`docs/data-quality.md`](docs/data-quality.md), [`docs/diversity-audit.md`](docs/diversity-audit.md) — dataset coverage and draw diversity

@@ -1,6 +1,6 @@
 {
   "name": "era-xi",
-  "version": "3.0.0",
+  "version": "4.0.0",
   "private": true,
   "description": "ERA XI — a one-minute football drafting game: 11 club + era draws, one XI, a 38-game season.",
   "author": "Florian Iglesias",
@@ -23,7 +23,8 @@
     "lint": "eslint . --max-warnings=0",
     "validate:data": "node scripts/run-ts.mjs scripts/validate-data.ts && node scripts/run-ts.mjs scripts/data-audit.ts",
     "audit:diversity": "node scripts/run-ts.mjs scripts/diversity-audit.ts 10000",
-    "qa:duel": "node scripts/playtest-v20-duel.mjs"
+    "qa:duel": "node scripts/playtest-v20-duel.mjs",
+    "build:site": "npm run build:standalone && node scripts/build-site.mjs"
   },
   "dependencies": {
     "next": "^16.5.3",

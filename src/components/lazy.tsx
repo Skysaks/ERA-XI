@@ -1,6 +1,6 @@
 "use client";
 
-import { lazy } from "react";
+import { lazy, useState, type ComponentType } from "react";
 import type { Lang } from "@/i18n";
 import { loadKnowledge } from "@/knowledge/catalog";
 import { loadNationality } from "@/data";
@@ -22,20 +22,44 @@ const loaders = {
   school: () => import("./KnowledgeViews").then((m) => ({ default: m.RoleSchoolView })),
   help: () => import("./HelpCenter"),
   extra: () => Promise.all([import("./extra/ExtraTime"), loadNationality(), loadEraContext()]).then(([m]) => ({ default: m.ExtraTime })),
+  find: () => import("./Palette").then((m) => ({ default: m.Palette })),
   par: () => import("./extra/ParOfDraw").then((m) => ({ default: m.ParOfDraw })),
   myera: () => import("./MyEra").then((m) => ({ default: m.MyEraView })),
 };
 
-export const LazyAnalysisSheet = lazy(loaders.analysis);
-export const LazyDuelApp = lazy(loaders.duel);
-export const LazySettingsSheet = lazy(loaders.settings);
-export const LazyPassportView = lazy(loaders.passport);
-export const LazyGalleryView = lazy(loaders.gallery);
-export const LazyRoleSchoolView = lazy(loaders.school);
-export const LazyHelpCenter = lazy(loaders.help);
-export const LazyExtraTime = lazy(loaders.extra);
-export const LazyParOfDraw = lazy(loaders.par);
-export const LazyMyEraView = lazy(loaders.myera);
+/**
+ * A lazy screen that is already here opens at once. React holds back the reveal of anything that suspended by up to
+ * 300 ms, even when the code arrived long ago; a surface fetched ahead therefore skips Suspense altogether.
+ */
+type Loader<P> = () => Promise<{ default: ComponentType<P> }>;
+const warmers: (() => Promise<unknown>)[] = [];
+function split<P extends object>(load: Loader<P>): ComponentType<P> {
+  let here: ComponentType<P> | null = null;
+  const fetch = () =>
+    load().then((m) => {
+      here = m.default;
+      return m;
+    });
+  warmers.push(fetch);
+  const Later = lazy(fetch) as unknown as ComponentType<P>;
+  return function Split(props: P) {
+    // Chosen once per opening: a surface never swaps identity (and loses its state) under the player.
+    const [Screen] = useState<ComponentType<P>>(() => here ?? Later);
+    return <Screen {...props} />;
+  };
+}
+
+export const LazyAnalysisSheet = split(loaders.analysis);
+export const LazyDuelApp = split(loaders.duel);
+export const LazySettingsSheet = split(loaders.settings);
+export const LazyPassportView = split(loaders.passport);
+export const LazyGalleryView = split(loaders.gallery);
+export const LazyRoleSchoolView = split(loaders.school);
+export const LazyHelpCenter = split(loaders.help);
+export const LazyExtraTime = split(loaders.extra);
+export const LazyPalette = split(loaders.find);
+export const LazyParOfDraw = split(loaders.par);
+export const LazyMyEraView = split(loaders.myera);
 
 let prefetched = false;
 /** Also warms the Knowledge Layer catalog of the current language (its own chunk). */
@@ -43,7 +67,7 @@ export function prefetchSecondary(lang?: Lang): void {
   if (prefetched || typeof window === "undefined") return;
   prefetched = true;
   const run = () => {
-    for (const load of Object.values(loaders)) void load().catch(() => (prefetched = false));
+    for (const warm of warmers) void warm().catch(() => (prefetched = false));
     if (lang) void loadKnowledge(lang).catch(() => {});
     // Nationalities feed end-of-run discoveries and the Passport, never the draft itself.
     void loadNationality().catch(() => {});

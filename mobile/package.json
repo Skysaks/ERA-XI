@@ -1,0 +1,19 @@
+{
+  "name": "era-xi-mobile",
+  "private": true,
+  "license": "UNLICENSED",
+  "author": "Florian Iglesias",
+  "scripts": {
+    "site": "npm --prefix .. run build:site",
+    "android": "npm run site && cap sync android && cap open android",
+    "ios": "npm run site && cap sync ios && cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.7.2",
+    "@capacitor/core": "^8.7.2",
+    "@capacitor/ios": "^8.7.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.7.2"
+  }
+}

@@ -57,6 +57,15 @@ function build() {
   }
 }
 
+/** Reads the squads ahead, one at a time: afterwards the first search answers at once. */
+export function* warmPersons(): Generator<undefined, void> {
+  if (built) return;
+  for (const e of ALL_CLUB_ERAS) {
+    getPlayerEra(e.playerEraIds[0]!);
+    yield;
+  }
+}
+
 export function allPersons(): Person[] {
   build();
   return [...persons.values()];

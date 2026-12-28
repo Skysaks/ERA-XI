@@ -222,3 +222,44 @@ Old links replay on their own pool (v2–v7 unchanged).
 - **Par of the draw**, under each season result: the best XI found in the offers you saw, and the share of its expected points you reached.
 
 Quality gates: 226 unit tests (15 in `tests/v30.test.ts`), typecheck, lint, `npm run validate:data` (0 errors), browser tour of every Extra Time screen on phone and desktop in French, English and Spanish.
+
+## V4.0 — ratings that answer to results, and one game for every screen (engine v9)
+
+Old links replay on their own pool and their own ratings (v2–v8 unchanged, `tests/fixtures/replay.txt`).
+
+**Ratings and dataset**
+
+- **3,287 ratings revised** in 410 sides, from results that really happened: team level against Elo, the same man against himself in the same years, finishing against goals scored for his country. Method and figures: `docs/data-quality.md`.
+- **29 clubs added**, 528 PlayerEras and 399 new players: Stoke, Swansea, Wigan, Burnley, Brentford, Bournemouth, Coventry, QPR, Getafe, Osasuna, Levante, Rayo, Sassuolo, Foggia, Vicenza, Hoffenheim (twice), Freiburg, Hertha, Mainz, Guingamp, Trabzonspor, Basel, Rosenborg, Copenhagen, Sparta Prague, Bodø/Glimt, Tigres, Mamelodi Sundowns. Now **255 teams, 613 eras, 9,433 PlayerEras, 6,348 players**.
+- Portugal 2004's Cristiano Ronaldo now counts as Cristiano Ronaldo.
+- The player sheet says how a rating is built: level, profile, what sets him apart, confidence.
+
+**New**
+
+- **Your double.** A small model learns, on the device, what decides your picks (rating, cohesion, free role, attack, pace, big names). It says how many of your choices it calls right on runs it was not shown, then plays you on the same draw.
+- **Find anything.** One field for 6,348 players, 613 sides, every mode, game and setting: `/` or Ctrl/⌘ K, or the magnifier.
+- **Read-aloud play.** Offers and picks spoken by the device's own voice, offline; the whole draft can be played with keys 1–5, R and L.
+
+**Every screen**
+
+- `npm run build:site` makes an installable web app that starts without a network, at any address or subfolder.
+- `<era-xi>`: the game as a tag for another site, with events and three commands (`docs/INTEGRATION.md`).
+- `mobile/`: Capacitor project for iOS and Android.
+- Desktop: header on top of the page, search in view. Phones: Play moves up into the first screen.
+
+**Accessibility**
+
+- A new screen gives the focus to its title; dialogs keep the focus inside and give it back; the Back button closes an open sheet first.
+- Secondary text passes AA contrast on every background. Home has a level-one heading. axe-core finds nothing on the eight screens measured.
+
+**Speed** (single file, 4× slowed processor)
+
+| | V3.0 | V4.0 |
+|---|---|---|
+| First paint | 830 ms | 250 ms |
+| Longest block at start-up | 405 ms | 255 ms |
+| Opening a secondary screen (not slowed) | 310 ms | 12 ms |
+| Longest block, first search | 284 ms | 80 ms |
+| Longest block, result screen | 277 ms | 111 ms |
+
+The wordmark is printed in the page before the script is read; superseded ratings load only when an old link asks for them; long searches run in slices of 9 ms.

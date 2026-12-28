@@ -1,5 +1,6 @@
 "use client";
 
+import { voiceAvailable } from "@/shell/voice";
 import { useState, type ReactNode } from "react";
 import type { FormationId, ModeId } from "@/types";
 import { ALL_FORMATION_IDS, FORMATIONS, MODE_IDS } from "@/engine";
@@ -108,6 +109,7 @@ export function SettingsSheet(props: HomeProps & { onInstall: () => void; onPass
         </Field>
         <Toggle label={t("settings.contrast")} on={s.highContrast} onChange={(v) => set({ highContrast: v })} />
         <Toggle label={t("settings.largeText")} on={s.largeText} onChange={(v) => set({ largeText: v })} />
+        {voiceAvailable() && <Toggle label={t("settings.voice")} hint={t("settings.voiceHint")} on={s.voice} onChange={(v) => set({ voice: v })} />}
         {props.installable && (
           <Field label={t("settings.install")}>
             {platform === "installed" ? (

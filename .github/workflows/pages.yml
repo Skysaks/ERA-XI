@@ -4,7 +4,7 @@ name: Pages
 on:
   push:
     branches: [main]
-    paths: ['src/**', 'scripts/build-standalone.mjs', 'scripts/publier.mjs', 'package-lock.json', '.github/workflows/pages.yml']
+    paths: ['src/**', 'web/**', 'scripts/build-standalone.mjs', 'scripts/build-site.mjs', 'package-lock.json', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -29,11 +29,10 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
-      - run: npm run build:standalone
+      - run: npm run build:site
       - name: Préparer le site
         run: |
-          node scripts/publier.mjs dist/era-xi.html _site/index.html
-          touch _site/.nojekyll
+          cp -R dist/site _site
       - name: Pousser _site/ sur gh-pages
         env:
           GH_TOKEN: ${{ github.token }}

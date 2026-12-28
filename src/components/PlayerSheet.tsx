@@ -3,7 +3,9 @@
 import { useState } from "react";
 import type { AttributeKey, PlayerEra, Position } from "@/types";
 import { explainRating, positionRatings } from "@/engine";
-import { getClub, getClubEra, getPlayerEra } from "@/data";
+import { getClub, getClubEra, getPlayerEra, getPlayerEraMeta } from "@/data";
+import { parseOverrides } from "@/data/archetypes";
+import { gameText } from "@/games/i18n";
 import { useI18n } from "@/i18n/react";
 import { useKnowledge } from "@/knowledge/catalog";
 import { nationName } from "@/knowledge/nations";
@@ -69,6 +71,8 @@ export function PlayerSheet({
   const club = getClub(era.clubId);
   const rows = positionRatings(p, 5, among);
   const why = explainRating(p);
+  const { ratingConfidence: trust, ratingRationale } = getPlayerEraMeta(p.id);
+  const marks = (Object.entries(parseOverrides(ratingRationale.adjustments.join(" "))) as [AttributeKey, number][]).filter(([, by]) => by !== 0).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
   const profile = playerProfile(p);
   const keeper = p.positions[0] === "GK";
   const nation = profile.nation && profile.nation.confidence !== "low" ? nationName(profile.nation.code, lang, t) : null;
@@ -248,7 +252,15 @@ export function PlayerSheet({
           <p className="border-t border-line pt-2 text-[13px] leading-snug text-chalk">
             {t("inspect.whyLine", { level: why.level, pos: t(`pos.${why.natural}`), profile: why.profile >= 0 ? `+${why.profile}` : `−${Math.abs(why.profile)}`, n: p.overall })}
           </p>
-          <p className="pb-2.5 pt-1.5 text-[11px] text-ash">{t("inspect.estimate")}</p>
+          {marks.length > 0 && (
+            <p className="pt-1.5 text-[12.5px] leading-snug text-ash-2">
+              {gameText(lang, "note.marks")}: <span className="text-chalk">{marks.map(([key, by]) => `${t(`attr.${key}`)} ${by > 0 ? "+" : "−"}${Math.abs(by)}`).join(", ")}</span>
+            </p>
+          )}
+          <p className="pt-1.5 text-[12.5px] leading-snug text-ash-2">
+            {gameText(lang, "note.trust")}: <span className="text-chalk">{gameText(lang, `note.${trust}`)}</span>
+          </p>
+          <p className="pb-2.5 pt-1.5 text-[12px] leading-snug text-ash">{gameText(lang, "note.how")}</p>
         </details>
       ) : (
         <p className="mt-4 text-[12.5px] text-ash-2">{t("inspect.hidden")}</p>

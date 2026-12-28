@@ -30,6 +30,7 @@ import { Pitch } from "./Pitch";
 import { BrandStamp, HomeButton, useReducedMotion } from "./ui";
 import { PlayerSheet, type PlayerHistoryView, type TeamImpact } from "./PlayerSheet";
 import type { KnowledgeLevel } from "@/game/settings";
+import { hush, speak } from "@/shell/voice";
 import { useKnowledge } from "@/knowledge/catalog";
 import { eraFacts, factMessage, playerFacts } from "@/knowledge/facts";
 
@@ -62,6 +63,8 @@ interface DraftScreenProps {
   historyOf?: (playerId: string) => PlayerHistoryView | null;
   /** A real tactical improvement happened (subtle haptic, if enabled). */
   onMoment?: () => void;
+  /** Offers and picks read aloud by the device. */
+  voice?: boolean;
 }
 
 export interface DraftRoomProps {
@@ -108,6 +111,7 @@ export function DraftScreen({
   knowledge = "standard",
   historyOf,
   onMoment,
+  voice = false,
 }: DraftScreenProps) {
   const { t, lang } = useI18n();
   const kt = useKnowledge(lang);
@@ -275,11 +279,29 @@ export function DraftScreen({
         }
       } else if (e.key === "r" || e.key === "R") {
         onReroll();
+      } else if ((e.key === "l" || e.key === "L") && voice) {
+        speak(say.current, lang);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
+
+  // Read-aloud play: where the last pick landed, then the new offer with the number to press.
+  const say = useRef("");
+  useEffect(() => {
+    if (!voice || !offer || !club || !era) return;
+    const pos = (p: string) => t(`posName.${p}`);
+    const side = hidden ? t("draft.mysteryClub") : `${club.name}, ${era.label.replace("–", " – ")}`;
+    const list = options.map((o, i) => `${i + 1}, ${o.player.name}, ${pos(o.player.positions[0]!)}${showRatings ? `, ${o.player.overall}` : ""}`).join(". ");
+    say.current = `${t("voice.offer", { n: draft.round + 1, total: draft.draw.rounds.length, side })} ${list}.`;
+    const landed = lastPick ? players[lastPick.slotIndex] : null;
+    const slot = landed ? formation.slots[lastPick!.slotIndex] : null;
+    speak(`${landed && slot ? `${t("voice.pick", { name: landed.name, pos: pos(slot.position) })} ` : ""}${say.current}`, lang);
+    return hush;
+    // Once per offer.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [voice, draft.round, draft.rerollRound, lang]);
 
   // Fly the chosen name onto its slot. Presentation only: state has already advanced.
   useLayoutEffect(() => {

@@ -18,6 +18,7 @@ import {
   encodeChallenge,
   formationOf,
   freshSeed,
+  isModeId,
   getFormation,
   lineupPlayers,
   oneClubIds,
@@ -64,11 +65,15 @@ import { ShareSheet } from "./ShareSheet";
 import { ChallengeIntro, RivalResult } from "./ChallengeScreens";
 import type { RoomEntry, RoomPlatform, SeasonDone } from "./DuelApp";
 import type { ExtraScreen } from "./extra/ExtraTime";
-import { LazyAnalysisSheet, LazyDuelApp, LazyExtraTime, prefetchSecondary } from "./lazy";
+import { LazyAnalysisSheet, LazyDuelApp, LazyExtraTime, LazyPalette, prefetchSecondary } from "./lazy";
+import { useScreenFocus } from "@/shell/a11y";
+import { sheetHandled } from "@/shell/history";
+import { readCommand, readOptions, tellHost, watchHeight } from "@/shell/embed";
 import { HelpProvider } from "./help";
 import { feedback } from "./feedback";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { BrandLoading } from "./ui";
+import { BootShell } from "./BootShell";
 
 export interface GameAppProps {
   /** Challenge token from the route (/c/[token]) — decoded synchronously, no network. */
@@ -145,7 +150,11 @@ function choiceFor(mode: ModeId, prefs: StoredProfile["prefs"]): DraftChoice | u
 /** Browser history: one entry for "in a game", so Back returns Home (the run is autosaved). */
 function pushGameEntry() {
   try {
-    if ((window.history.state as { eraxi?: string } | null)?.eraxi !== "game") window.history.pushState({ eraxi: "game" }, "");
+    const now = window.history.state as { eraxi?: string } | null;
+    if (now?.eraxi === "game") return;
+    // The search opened from Home left its own entry: take its place instead of piling up.
+    if (now) window.history.replaceState({ eraxi: "game" }, "");
+    else window.history.pushState({ eraxi: "game" }, "");
   } catch {
     /* sandboxed frames may refuse history writes */
   }
@@ -213,6 +222,7 @@ export function GameApp({
     return () => clearTimeout(timer);
   }, []);
 
+  const askedMode = useRef<string | null>(null);
   // ── boot: profile, language, date, location token, landing analytics ──
   useEffect(() => {
     const p = loadProfile();
@@ -220,6 +230,12 @@ export function GameApp({
       p.account = { kind: "guest", guestId: deviceToken().slice(0, 12) };
       saveProfile(p);
     }
+    // Options of a host page or a shortcut (docs/INTEGRATION.md) win over what this device remembers.
+    const asked = readOptions(window.location.search);
+    if (asked.lang) p.prefs = { ...p.prefs, lang: asked.lang };
+    if (asked.motion || asked.contrast || asked.largeText) p.settings = { ...p.settings, ...(asked.motion ? { motion: asked.motion } : {}), ...(asked.contrast ? { highContrast: true } : {}), ...(asked.largeText ? { largeText: true } : {}) };
+    if (asked.embedded) document.documentElement.dataset.embed = "";
+    askedMode.current = asked.mode ?? null;
     setProfile(p);
     setResume(p.settings.resume ? loadResume() : null);
     setAnalyticsEnabled(p.settings.analytics);
@@ -261,6 +277,37 @@ export function GameApp({
     setAnalyticsEnabled(settings.analytics);
   }, [lang, settings]);
 
+  const drafting0 = state.phase === "DRAFTING";
+  useScreenFocus(room ? "room" : extra.length ? `extra-${extra.length}-${extra.at(-1)!.id}` : state.phase, room ? 9 : extra.length ? extra.length : PHASE_DEPTH[state.phase]);
+
+  // Find anything: Ctrl/⌘ K everywhere, "/" outside text fields. Closed during a draft, where it would show ratings.
+  const [find, setFind] = useState(false);
+  // Letters typed while the search is still arriving are kept for it.
+  const early = useRef("");
+  const openFind = useCallback(() => {
+    early.current = "";
+    setFind(true);
+    const keep = (e: KeyboardEvent) => {
+      if (document.querySelector("[role=combobox]")) return window.removeEventListener("keydown", keep, true);
+      if (e.key.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey) early.current += e.key;
+      if (e.key.length === 1 || e.key === "Enter") e.preventDefault();
+    };
+    setTimeout(() => window.addEventListener("keydown", keep, true), 0);
+  }, []);
+  const canFind = booted && !room && !drafting0;
+  useEffect(() => {
+    if (!canFind) return;
+    const onKey = (e: KeyboardEvent) => {
+      const typing = e.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+      if (((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") || (e.key === "/" && !typing && !e.metaKey && !e.ctrlKey && !e.altKey)) {
+        e.preventDefault();
+        openFind();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [canFind, openFind]);
+
   const openExtra = useCallback((s: ExtraScreen) => {
     pushGameEntry();
     setExtra((x) => [...x, s]);
@@ -271,6 +318,7 @@ export function GameApp({
     setExtra((x) => x.slice(0, -1));
     window.scrollTo(0, 0);
   }, []);
+  const pastRuns = useMemo(() => profile.gallery.flatMap((x) => (x.token ? [x.token] : [])), [profile.gallery]);
   // The last finished XI on this device, for the cup and the clash.
   const lastXI = useMemo(() => {
     const last = [...profile.gallery].sort((a, b) => b.at - a.at)[0];
@@ -331,6 +379,11 @@ export function GameApp({
   // Browser Back: in a game → Home (autosaved); in a live room → the room's own confirmation.
   useEffect(() => {
     const onPop = () => {
+      const inGame = stateRef.current.phase !== "HOME" || extra.length > 0 || Boolean(room);
+      if (sheetHandled()) {
+        if (inGame) pushGameEntry();
+        return;
+      }
       if (room) {
         pushGameEntry();
         setRoomBack((n) => n + 1);
@@ -481,7 +534,7 @@ export function GameApp({
   );
 
   const playFresh = useCallback(
-    (source: "home" | "daily" | "weekly" = "home") => {
+    (source: "home" | "daily" | "weekly" = "home", chosen?: ModeId) => {
       const prefs = profile.prefs;
       const daily = source === "daily" ? today ?? dailyKey(new Date()) : undefined;
       // Daily XI: resume today's unfinished attempt instead of restarting it.
@@ -492,7 +545,7 @@ export function GameApp({
         const gap = last ? Math.round((Date.parse(daily) - Date.parse(last)) / 86_400_000) : null;
         if (!profile.daily[daily]) track({ name: "daily_return", daysSinceLast: gap });
       }
-      const mode: ModeId = daily ? "daily" : source === "weekly" ? "weekly" : prefs.mode;
+      const mode: ModeId = daily ? "daily" : source === "weekly" ? "weekly" : chosen ?? prefs.mode;
       const config: DraftConfig = { seed: daily ? dailySeed(daily) : freshSeed(), formation: prefs.formation, mode, engineVersion: ENGINE_VERSION, daily };
       if (mode === "weekly") config.event = currentEvent().event.id;
       else if (daily) config.event = dailyEventFor(daily);
@@ -504,6 +557,24 @@ export function GameApp({
     },
     [profile.prefs, profile.daily, today, start, resetUrl, resume, resumeRun],
   );
+
+  /** Straight into a mode from anywhere (search, a host page). */
+  const playMode = useCallback(
+    (m: ModeId) => {
+      setExtra([]);
+      if (m === "daily" || m === "weekly") return playFresh(m);
+      updateProfile((p) => ({ ...p, prefs: { ...p.prefs, mode: m } }));
+      playFresh("home", m);
+    },
+    [playFresh, updateProfile],
+  );
+  /** Open a run's link as a challenge without leaving the page. */
+  const openToken = useCallback((tk: string) => {
+    const d = decodeChallenge(tk);
+    if (!d.ok) return;
+    setExtra([]);
+    dispatch({ type: "OPEN_CHALLENGE", challenge: d.challenge });
+  }, []);
 
   /** Same seed, new decisions. Daily/challenge rules still apply (an official Daily is never overwritten). */
   const runItBack = useCallback(() => {
@@ -716,8 +787,48 @@ export function GameApp({
     [resetUrl],
   );
 
+  // Inside another site: the host page hears about screens and results, and may ask for a language or a new run.
+  const command = useRef<(c: NonNullable<ReturnType<typeof readCommand>>) => void>(() => {});
+  useEffect(() => {
+    command.current = (c) => {
+      if (c.type === "lang") setLang(c.lang);
+      else if (c.type === "home") goHome();
+      else if (!room) {
+        const m = c.mode && (isModeId(c.mode) || c.mode === "daily" || c.mode === "weekly") ? (c.mode as ModeId) : profile.prefs.mode;
+        playMode(m);
+      }
+    };
+  });
+  useEffect(() => {
+    if (window.parent === window) return;
+    const onMessage = (e: MessageEvent) => {
+      if (e.source !== window.parent) return;
+      const c = readCommand(e.data, "era-xi");
+      if (c) command.current(c);
+    };
+    window.addEventListener("message", onMessage);
+    const stop = readOptions(window.location.search).embedded ? watchHeight("era-xi") : undefined;
+    tellHost("era-xi", { type: "ready" });
+    return () => {
+      window.removeEventListener("message", onMessage);
+      stop?.();
+    };
+  }, []);
+  useEffect(() => {
+    const m = askedMode.current;
+    if (!booted || !today || !m) return;
+    askedMode.current = null;
+    if (isModeId(m) || m === "daily" || m === "weekly") playMode(m as ModeId);
+  }, [booted, today, playMode]);
+  const hostScreen = room ? "room" : extra.length ? extra.at(-1)!.id : state.phase.toLowerCase();
+  useEffect(() => tellHost("era-xi", { type: "screen", screen: hostScreen }), [hostScreen]);
+  const hostResult = state.phase === "RESULT" || state.phase === "CHALLENGE_RESULT" ? state.result : null;
+  useEffect(() => {
+    if (hostResult) tellHost("era-xi", { type: "result", points: hostResult.points, max: hostResult.maxPoints, wins: hostResult.wins, draws: hostResult.draws, losses: hostResult.losses, fit: hostResult.teamRatings.fit });
+  }, [hostResult]);
+
   // First paint waits for the stored profile, so the language never flashes.
-  if (!booted || !fontsReady) return <div className="min-h-dvh bg-ink" />;
+  if (!booted || !fontsReady) return <BootShell />;
 
   // Official Daily attempts and received challenges: everyone decides with the same aids.
   const competitive = (s: GameState) =>
@@ -726,7 +837,7 @@ export function GameApp({
 
   const content = (() => {
     const top = extra.at(-1);
-    if (top && !room) return <LazyExtraTime screen={top} go={openExtra} onBack={closeExtra} mine={lastXI} />;
+    if (top && !room) return <LazyExtraTime screen={top} go={openExtra} onBack={closeExtra} mine={lastXI} runs={pastRuns} formation={profile.prefs.formation} onPlayToken={openToken} />;
     if (room) {
       return (
         <LazyDuelApp
@@ -791,10 +902,8 @@ export function GameApp({
             updateProfile={updateProfile}
             installable={installable}
             onToggleFavourite={(id) => updateProfile((p) => ({ ...p, gallery: toggleFavourite(p.gallery, id) }))}
-            onPlayDraw={(token) => {
-              const d = decodeChallenge(token);
-              if (d.ok) dispatch({ type: "OPEN_CHALLENGE", challenge: d.challenge });
-            }}
+            onPlayDraw={openToken}
+            onSearch={openFind}
             linkFor={buildChallengeUrl}
             today={today}
             onRematch={(name) => {
@@ -851,6 +960,7 @@ export function GameApp({
             onClearSelection={() => dispatch({ type: "CLEAR_SELECTION" })}
             guide={profile.games === 0 && drafting.hints}
             knowledge={settings.knowledge}
+            voice={settings.voice}
             onMoment={() => feedback("tactic", settings)}
             historyOf={(pid) => {
               const row = profile.history[pid];
@@ -1013,6 +1123,18 @@ export function GameApp({
         />
         </Suspense>
       )}
+      {find && canFind && (
+        <Suspense fallback={null}>
+          <LazyPalette
+            typed={() => early.current}
+            onClose={() => setFind(false)}
+            settings={settings}
+            onSettings={setSettings}
+            onMode={playMode}
+            onExtra={openExtra}
+          />
+        </Suspense>
+      )}
       </HelpProvider>
     </I18nProvider>
   );
@@ -1037,6 +1159,9 @@ function draftLabel(t: (k: string, p?: Record<string, string | number>) => strin
   if (ctx) parts.push(draft.draw.clubId || draft.draw.league || draft.config.event ? ctx.toUpperCase() : ctx);
   return parts.length ? parts.join(" · ") : null;
 }
+
+/** How far each screen sits from Home: decides which way the next one comes in. */
+const PHASE_DEPTH: Record<GameState["phase"], number> = { HOME: 0, CHALLENGE_INTRO: 1, DRAFTING: 2, XI_COMPLETE: 3, SIMULATING: 4, RESULT: 5, CHALLENGE_RESULT: 5 };
 
 function cfgProps(c: DraftConfig) {
   return { mode: c.mode, formation: c.formation, seed: c.seed, daily: Boolean(c.daily) };

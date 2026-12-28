@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__NAME__ dans un site</title>
+<meta name="robots" content="noindex">
+<style>
+  body { margin: 0; background: #f4f1ea; color: #1b1d1c; font: 17px/1.6 system-ui, sans-serif; }
+  main { max-width: 1040px; margin: 0 auto; padding: 48px 20px 80px; }
+  h1 { font-size: clamp(30px, 5vw, 46px); line-height: 1.1; margin: 0 0 12px; }
+  p { max-width: 62ch; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; margin: 24px 0 14px; }
+  .controls button { min-height: 44px; padding: 0 18px; border: 1px solid #1b1d1c; border-radius: 8px; background: none; font: inherit; cursor: pointer; }
+  output { display: block; min-height: 28px; margin-top: 14px; font-weight: 600; }
+</style>
+<main>
+  <h1>Le jeu, dans une page qui n'est pas la sienne</h1>
+  <p>Cette page imite un site personnel. Elle ne contient qu'une balise et un script ; la langue et les parties se commandent d'ici, et le résultat lui revient.</p>
+  <div class="controls">
+    <button type="button" onclick="jeu.lang = 'fr'">Français</button>
+    <button type="button" onclick="jeu.lang = 'en'">English</button>
+    <button type="button" onclick="jeu.lang = 'es'">Español</button>
+    <button type="button" onclick="jeu.start('daily')">Lancer le tirage du jour</button>
+    <button type="button" onclick="jeu.home()">Accueil du jeu</button>
+  </div>
+  <__TAG__ id="jeu" lang="fr" height="820"></__TAG__>
+  <output id="suivi" aria-live="polite">En attente du jeu…</output>
+</main>
+<script src="embed.js"></script>
+<script>
+  const jeu = document.getElementById('jeu'), suivi = document.getElementById('suivi');
+  jeu.addEventListener('era-ready', () => { suivi.textContent = 'Le jeu est prêt.'; });
+  jeu.addEventListener('era-result', (e) => { suivi.textContent = `Résultat reçu : ${e.detail.points} points sur ${e.detail.max}, FIT ${e.detail.fit}.`; });
+</script>
+</html>

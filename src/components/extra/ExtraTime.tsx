@@ -11,6 +11,7 @@ import { allPersons } from "@/games/world";
 import { Almanac } from "./Almanac";
 import { Clash } from "./Clash";
 import { Cup } from "./Cup";
+import { Double } from "./Double";
 import { Dynasty } from "./Dynasty";
 import { Mystery } from "./Mystery";
 import { Thread } from "./Thread";
@@ -25,10 +26,14 @@ export interface ExtraTimeProps {
   onBack: () => void;
   /** The last finished XI, if there is one on this device. */
   mine: { formation: FormationId; lineup: PlayerEra[] } | null;
+  /** Links of the finished runs kept on this device, newest first: what the double learns from. */
+  runs: readonly string[];
+  formation: FormationId;
+  onPlayToken: (token: string) => void;
 }
 
 /** EXTRA TIME — everything there is to play once the draft is done. Its own chunk. */
-export function ExtraTime({ screen, go, onBack, mine }: ExtraTimeProps) {
+export function ExtraTime({ screen, go, onBack, mine, runs, formation, onPlayToken }: ExtraTimeProps) {
   const [store, setStore] = useState<GamesStore>(loadGames);
   const update = useCallback((fn: (s: GamesStore) => GamesStore) => {
     setStore((prev) => {
@@ -46,6 +51,8 @@ export function ExtraTime({ screen, go, onBack, mine }: ExtraTimeProps) {
       return <Mystery {...common} today={today} onAlmanac={(person) => go({ id: "almanac", person })} />;
     case "dynasty":
       return <Dynasty {...common} />;
+    case "double":
+      return <Double tokens={runs} formation={formation} onBack={onBack} onPlay={onPlayToken} />;
     case "cup":
       return <Cup {...common} mine={mine} />;
     case "clash":
@@ -66,8 +73,9 @@ function Hub({ store, today, go, onBack }: { store: GamesStore; today: string; g
   const dyn = store.dynasty;
   const running = dyn.current && !dyn.current.over ? dyn.current : null;
   const decade = running ? DECADES[running.decade]! : null;
-  const more: { id: "dynasty" | "cup" | "clash" | "almanac"; note?: string }[] = [
+  const more: { id: "dynasty" | "double" | "cup" | "clash" | "almanac"; note?: string }[] = [
     { id: "dynasty", note: running ? g("dynasty.resume", { decade: t(`bucket.${decade}`) }) : dyn.best ? g("hub.best", { n: dyn.best }) : undefined },
+    { id: "double" },
     { id: "cup", note: store.cup.best >= 0 ? g(`cup.out${store.cup.best}` as GameKey) : undefined },
     { id: "clash" },
     { id: "almanac" },

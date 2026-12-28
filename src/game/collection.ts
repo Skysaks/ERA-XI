@@ -1,6 +1,6 @@
 import type { DraftState, FormationId, ModeId, SeasonResult } from "@/types";
 import { formationOf, getFormation } from "@/engine";
-import { currentEraId, getClubEra, getPlayerEra, nationOf, playerIdOf } from "@/data";
+import { currentEraId, getPlayerEra, nationOf, playerIdOf } from "@/data";
 import { eraFacts } from "@/knowledge/facts";
 
 /**

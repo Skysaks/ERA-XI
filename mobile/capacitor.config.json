@@ -1,0 +1,8 @@
+{
+  "appId": "com.florianiglesias.eraxi",
+  "appName": "ERA XI",
+  "webDir": "../dist/site",
+  "backgroundColor": "#080a09",
+  "android": { "allowMixedContent": false },
+  "ios": { "contentInset": "never", "scrollEnabled": true }
+}

@@ -274,3 +274,12 @@ side's eleven best players. The season model and its parameters are unchanged.
 
 **Extra Time.** A drafter that always takes the best immediate gain completes 33% of Dynasties (200 runs) and
 wins 8% of Legends Cups, with 27% group exits (60 runs).
+
+## 11. Engine v9 (V4.0)
+
+Same model, revised ratings, 29 more clubs. The revision was built to leave the total level where it was (mean change per player: +0.06 point), and difficulty did not move. Careful drafter, 300 drafts, `scripts/calibrate.ts`:
+
+| Formation | v8 | v9 |
+|---|---|---|
+| 4-3-3 | 89.2 points, 80% between 78 and 100 | 88.4, between 76 and 100 |
+| 3-5-2 | 87.5, between 74 and 99 | 87.2, between 74 and 99 |

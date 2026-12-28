@@ -10,7 +10,7 @@ import { digestLines } from "./replay";
 describe("engine v9: revised ratings", () => {
   it("replays every published engine exactly as it was", () => {
     const saved = readFileSync("tests/fixtures/replay.txt", "utf8").trim().split("\n");
-    expect(digestLines(["2", "3", "4", "5", "6", "7", "8"])).toEqual(saved);
+    expect(digestLines(["2", "3", "4", "5", "6", "7", "8", "9"])).toEqual(saved);
   }, 60_000);
 
   it("each engine sees one version of a side", () => {

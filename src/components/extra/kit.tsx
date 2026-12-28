@@ -15,6 +15,7 @@ export type ExtraScreen =
   | { id: "mystery" }
   | { id: "dynasty" }
   | { id: "cup" }
+  | { id: "double" }
   | { id: "clash"; a?: string; b?: string }
   | { id: "almanac"; person?: string; era?: string };
 

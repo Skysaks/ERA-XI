@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchIcon } from "./SearchIcon";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import type { EraBucket, FormationId, ModeId } from "@/types";
 import { ALL_FORMATION_IDS, ERA_BUCKETS, FORMATIONS, FORMATION_IDS, MODE_GROUPS, MODE_IDS, PRIMARY_MODES, RECORD_MODE_IDS, WEEKLY_META, currentEvent, dailyEventFor, isModeId, oneClubIds, oneLeagueIds } from "@/engine";
@@ -59,6 +60,7 @@ export interface HomeProps {
   today: string | null;
   /** New draft against a named rival (the result offers the rematch link). */
   onRematch: (name: string) => void;
+  onSearch: () => void;
 }
 
 function Chip({ active, onClick, children, label, fill = false, small = false, shrink = false }: { active: boolean; onClick: () => void; children: string; label?: string; fill?: boolean; small?: boolean; shrink?: boolean }) {
@@ -239,10 +241,10 @@ export function Home(props: HomeProps) {
 
   return (
     <>
-      <main className="relative mx-auto flex min-h-dvh w-full max-w-[1100px] flex-col px-4 pb-[max(20px,env(safe-area-inset-bottom))] pt-5 short:pt-3 flat:flex-row flat:gap-8 flat:px-[max(16px,env(safe-area-inset-left))] lg:flex-row lg:items-center lg:gap-16 lg:px-10">
+      <main className="relative mx-auto flex min-h-dvh w-full max-w-[1100px] flex-col px-4 pb-[max(20px,env(safe-area-inset-bottom))] pt-5 short:pt-3 flat:flex-row flat:gap-8 flat:px-[max(16px,env(safe-area-inset-left))] lg:flex-row lg:items-center lg:gap-16 lg:px-10 lg:pt-[88px]">
         <PitchWatermark />
-        <section className="relative flex flex-1 flex-col flat:min-w-0">
-          <header className="flex items-center justify-between gap-1">
+        <section className="relative flex flex-1 flex-col flat:min-w-0 lg:static">
+          <header className="flex items-center justify-between gap-1 lg:absolute lg:inset-x-10 lg:top-6">
             {games > 0 ? (
               <button type="button" data-action="myera" onClick={() => setSheet("myera")} className="flex min-h-11 min-w-0 items-center gap-2 rounded-full pr-1 text-left" aria-label={t("myera.title")}>
                 <span className="font-display text-[17px] font-bold uppercase leading-none tracking-[0.05em] text-chalk">{t("myera.title")}</span>
@@ -257,6 +259,13 @@ export function Home(props: HomeProps) {
             )}
             <div className="ml-auto flex shrink-0 items-center">
               {games === 0 && <LangSwitch className="mr-1" />}
+              <button type="button" data-action="find" onClick={props.onSearch} aria-label={t("home.search")} title={t("home.search")} aria-keyshortcuts="Control+K /" className="flex h-11 min-w-11 items-center justify-center gap-2 rounded-full text-ash hover:bg-chalk/[0.06] hover:text-chalk lg:mr-1 lg:border lg:border-chalk/15 lg:px-4">
+                <SearchIcon className="size-[19px]" />
+                <span className="hidden text-[14px] text-ash-2 lg:block" aria-hidden>
+                  {t("home.search")}
+                </span>
+                <kbd className="hidden rounded-[5px] border border-chalk/15 px-1.5 font-sans text-[12px] text-ash lg:block" aria-hidden>/</kbd>
+              </button>
               <button type="button" data-action="help" onClick={() => openHelp(null)} aria-label={t("help.title")} title={t("help.title")} className="grid size-11 place-items-center rounded-full text-ash hover:bg-chalk/[0.06] hover:text-chalk">
                 <HelpIcon />
               </button>
@@ -272,8 +281,14 @@ export function Home(props: HomeProps) {
             </div>
           </header>
 
-          <div className="mt-[5vh] short:mt-2 lg:mt-0">
-            <Wordmark hero className="text-[96px] short:text-[64px] sm:text-[124px] sm:short:text-[80px] lg:text-[160px]" />
+          <div className="relative mt-[3vh] short:mt-2 lg:mt-0">
+            {/* The formation in play, beside the wordmark: it used to push Play below the fold on phones. */}
+            <div className="pointer-events-none absolute right-1 top-1 hidden h-[118px] w-[84px] min-[360px]:block short:hidden sm:hidden" aria-hidden>
+              <FormationGlyph formation={formation} />
+            </div>
+            <h1>
+              <Wordmark hero className="text-[96px] short:text-[64px] sm:text-[124px] sm:short:text-[80px] lg:text-[160px]" />
+            </h1>
             <p className="mt-2 font-display text-[30px] font-semibold uppercase leading-[1.02] tracking-[0.01em] text-chalk short:mt-1 short:text-[24px] lg:text-[40px]">{t("home.title")}</p>
             {games < 3 && <p className="mt-3 max-w-[380px] text-[15px] leading-snug text-ash-2 short:hidden">{t("home.intro")}</p>}
             {/* The match card: the whole game in three numbers. */}
@@ -295,11 +310,7 @@ export function Home(props: HomeProps) {
             )}
           </div>
 
-          <div className="flex min-h-0 flex-1 items-center justify-center py-4 short:hidden lg:hidden" aria-hidden>
-            <div className={`aspect-[100/140] ${games < 3 ? "h-[min(140px,16dvh)]" : "h-[min(170px,20dvh)]"}`}>
-              <FormationGlyph formation={formation} />
-            </div>
-          </div>
+          <div className="min-h-5 flex-1 lg:hidden" aria-hidden />
 
           {notice && (
             <p className="mt-5 rounded-[10px] border border-loss/30 bg-loss/10 px-3 py-2 text-[13px] text-loss" role="status">
