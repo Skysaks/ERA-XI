@@ -72,6 +72,7 @@ export const helpEs: HelpCatalog = {
         "Todos los modos están en MODOS → en el inicio, agrupados por tema.",
         "Cada semana un tema cambia el sorteo (los 2000, Brasil, el AC Milan…). El XI del día lo sigue.",
         "Duelo en directo, Sala de grupo y Draft compartido se juegan en tiempo real con amigos.",
+        "Prórroga, en Inicio, reúne todo lo que rodea al sorteo: Dinastía, Copa de leyendas, Choque de épocas, Almanaque y dos enigmas al día.",
       ],
     },
     {

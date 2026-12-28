@@ -1,5 +1,5 @@
 /* ERA XI service worker — app shell + static assets offline; rooms and APIs stay online-only. */
-const VERSION = "eraxi-v14-1";
+const VERSION = "eraxi-v30-1";
 const SHELL = ["/", "/offline.html", "/manifest.webmanifest", "/favicon.ico", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", (event) => {

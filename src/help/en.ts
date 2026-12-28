@@ -72,6 +72,7 @@ export const helpEn: HelpCatalog = {
         "Every mode lives under MODES → on Home, grouped by theme.",
         "Each week a theme changes the draw (the 2000s, Brazil, AC Milan…). The Daily XI follows it.",
         "Live Duel, Party Room and Shared Draft are real-time rooms with friends.",
+        "Extra Time, on Home, is everything around the draft: Dynasty, the Legends Cup, Clash of Eras, the Almanac and two daily puzzles.",
       ],
     },
     {

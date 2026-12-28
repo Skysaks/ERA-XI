@@ -228,7 +228,7 @@ export function expectedSeasonV4(ratings: TeamRatings, seed: string, engineVersi
 
 // v3 = v2's model on the V1.3 dataset (the draw changed, the league maths did not).
 // v5 = v4's season model; only the offers changed (identity damping in the Draft Director).
-const MODELS: Record<string, SimulationModel> = { "2": eraLeagueV2, "3": eraLeagueV2, "4": eraLeagueV4, "5": eraLeagueV4, "6": eraLeagueV4, "7": eraLeagueV4 };
+const MODELS: Record<string, SimulationModel> = { "2": eraLeagueV2, "3": eraLeagueV2, "4": eraLeagueV4, "5": eraLeagueV4, "6": eraLeagueV4, "7": eraLeagueV4, "8": eraLeagueV4 };
 
 export const SUPPORTED_ENGINE_VERSIONS = Object.keys(MODELS);
 

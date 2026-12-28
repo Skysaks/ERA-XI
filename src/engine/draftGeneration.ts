@@ -82,6 +82,31 @@ export function lockedBucket(seed: string, engineVersion: string): EraBucket {
   return rngFor(seed, "era-lock", engineVersion).pick(ERA_BUCKETS);
 }
 
+/** Strength of a side: the mean rating of its eleven best players. */
+const strengthCache = new Map<string, number>();
+export function eraStrength(e: ClubEra): number {
+  let v = strengthCache.get(e.id);
+  if (v === undefined) {
+    const top = e.playerEraIds.map((id) => getPlayerEra(id).overall).sort((a, b) => b - a).slice(0, 11);
+    v = top.reduce((a, b) => a + b, 0) / Math.max(1, top.length);
+    strengthCache.set(e.id, v);
+  }
+  return v;
+}
+
+/**
+ * Engine v8 doubled the pool, mostly with good-but-not-great sides. An even shuffle would make every
+ * draft weaker than before, so great sides come up more often — and the smaller ones still turn up.
+ */
+const ERA_PULL = 0.22;
+function orderEras(rng: Rng, list: readonly ClubEra[], engineVersion: string): ClubEra[] {
+  if (Number(engineVersion) < 8) return rng.shuffle(list);
+  return list
+    .map((e) => ({ e, key: -Math.log(1 - rng.next()) / Math.exp(ERA_PULL * (eraStrength(e) - 84)) }))
+    .sort((a, b) => a.key - b.key)
+    .map((x) => x.e);
+}
+
 /** Clubs with enough history for a whole One Club draft (checked by tests over many seeds). */
 export const ONE_CLUB_MIN_ERAS = 5;
 export const ONE_CLUB_MIN_PLAYERS = 54;
@@ -112,7 +137,7 @@ export function seededClub(seed: string, engineVersion: string): string {
   return rngFor(seed, "one-club", engineVersion).pick(ids);
 }
 
-/** One League: countries with enough club history for a full draft (≥12 eras across ≥6 clubs). */
+/** One League: countries with enough club history for a full draft (≥12 eras across ≥6 clubs, and enough offers to fill it). */
 const leagueCache = new Map<string, string[]>();
 export function oneLeagueIds(engineVersion: string = ENGINE_VERSION): string[] {
   const hit = leagueCache.get(engineVersion);
@@ -127,7 +152,20 @@ export function oneLeagueIds(engineVersion: string = ENGINE_VERSION): string[] {
     s.add(e.clubId);
     clubs.set(c, s);
   }
-  const ids = [...eras].filter(([c, n]) => n >= 12 && (clubs.get(c)?.size ?? 0) >= 6).map(([c]) => c).sort();
+  // Engine v8: a side can only appear so many times per draft, so what counts is the number of offers
+  // a country can really fill (11 rounds, the reserve, and two spare for the no-repeat-player rule).
+  const cap = RULESETS.oneleague.maxSameTeam;
+  const usable = new Map<string, number>();
+  if (Number(engineVersion) >= 8) {
+    const perClub = new Map<string, number>();
+    for (const e of erasForEngine(engineVersion)) if (e.kind === "club") perClub.set(e.clubId, (perClub.get(e.clubId) ?? 0) + 1);
+    for (const [id, n] of perClub) {
+      const c = getClub(id).country;
+      usable.set(c, (usable.get(c) ?? 0) + Math.min(n, cap));
+    }
+  }
+  const deep = (c: string) => Number(engineVersion) < 8 || (usable.get(c) ?? 0) >= ROUNDS + 3;
+  const ids = [...eras].filter(([c, n]) => n >= 12 && (clubs.get(c)?.size ?? 0) >= 6 && deep(c)).map(([c]) => c).sort();
   leagueCache.set(engineVersion, ids);
   return ids;
 }
@@ -185,7 +223,7 @@ export function generateDraw(
       (!rules.championsOnly || e.europeanCups.length > 0),
   );
   if (club && pool.length === 0) throw new Error(`No eras for club ${club}`);
-  const primary = rng.shuffle(bucket ? pool.filter((e) => e.bucket === bucket) : pool);
+  const primary = orderEras(rng, bucket ? pool.filter((e) => e.bucket === bucket) : pool, engineVersion);
   // Engine v6 spotlight: guaranteed rounds from the featured side(s). No RNG is drawn without it,
   // so every non-themed draw is byte-identical to what it would be without this code.
   let featuredRounds: Set<number> | null = null;
@@ -200,7 +238,7 @@ export function generateDraw(
     while (featuredRounds.size < n) featuredRounds.add(rng.int(ROUNDS));
   }
   // Safety net for thin periods: neighbouring eras only if the locked period runs dry.
-  const fallback = bucket ? rng.shuffle(pool.filter((e) => e.bucket !== bucket)) : [];
+  const fallback = bucket ? orderEras(rng, pool.filter((e) => e.bucket !== bucket), engineVersion) : [];
 
   // Engine v4: structured offers (Draft Director) unless the ruleset asks for naive draws.
   const directed = Number(engineVersion) >= 4 && rules.offerDirector !== "naive";

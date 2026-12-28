@@ -54,6 +54,7 @@ export type AnalyticsEvent =
   | ({ name: "eraplus_paywall_view"; feature: string } & Base)
   | ({ name: "eraplus_conversion"; plan: string } & Base)
   | ({ name: "settings_changed"; key: string } & Base)
+  | ({ name: "extra_opened"; screen: string } & Base)
   | ({ name: "app_error"; phase: string; message: string } & Base);
 
 export type AnalyticsSink = (event: AnalyticsEvent & { ts: number; sessionId: string }) => void;

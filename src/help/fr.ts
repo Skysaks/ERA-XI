@@ -72,6 +72,7 @@ export const helpFr: HelpCatalog = {
         "Tous les modes sont dans MODES → sur l'accueil, classés par thème.",
         "Chaque semaine, un thème change le tirage (les années 2000, le Brésil, l'AC Milan…). L'XI du jour le suit.",
         "Duel en direct, Salon et Draft partagé se jouent en temps réel avec des amis.",
+        "Prolongations, sur l'accueil, réunit tout ce qui entoure le tirage : Dynastie, Coupe des légendes, Choc des époques, Almanach et deux énigmes par jour.",
       ],
     },
     {

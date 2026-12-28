@@ -32,6 +32,7 @@ export interface HomeProps {
   onPlay: () => void;
   onDaily: () => void;
   onWeekly: () => void;
+  onExtra: () => void;
   /** An autosaved unfinished solo draft. */
   resume: ResumeRecord | null;
   onResume: () => void;
@@ -389,6 +390,16 @@ export function Home(props: HomeProps) {
               <span className="mt-0.5 max-w-full truncate text-[11px] text-ash">{t("home.modesSub")}</span>
             </button>
           </div>
+
+          <button type="button" data-action="extra" onClick={props.onExtra} className="flex min-h-[56px] items-center justify-between gap-3 rounded-[12px] bg-pitch px-4 py-2 text-left hover:bg-pitch-line/70">
+            <span className="min-w-0">
+              <span className="block font-display text-[20px] font-bold uppercase leading-none tracking-[0.04em]">{t("home.extra")}</span>
+              <span className="mt-1 block truncate text-[12px] text-ash-2">{t("home.extraSub")}</span>
+            </span>
+            <span className="font-display text-[20px] text-chalk" aria-hidden>
+              →
+            </span>
+          </button>
 
           {installReady && (
             <div className="flex items-center gap-2 rounded-[12px] border border-line px-3 py-2">

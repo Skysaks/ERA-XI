@@ -27,7 +27,7 @@ import {
   replayFrom,
   type VerifiedChallenge,
 } from "@/engine";
-import { getClub, getPlayerEra } from "@/data";
+import { getClub, getPlayerEra, hasPlayerEra } from "@/data";
 import { initialState, reducer, type GameState, type RunContext } from "@/game/machine";
 import {
   DEFAULT_PROFILE,
@@ -63,7 +63,8 @@ import { ResultScreen, type RecordContext } from "./ResultScreen";
 import { ShareSheet } from "./ShareSheet";
 import { ChallengeIntro, RivalResult } from "./ChallengeScreens";
 import type { RoomEntry, RoomPlatform, SeasonDone } from "./DuelApp";
-import { LazyAnalysisSheet, LazyDuelApp, prefetchSecondary } from "./lazy";
+import type { ExtraScreen } from "./extra/ExtraTime";
+import { LazyAnalysisSheet, LazyDuelApp, LazyExtraTime, prefetchSecondary } from "./lazy";
 import { HelpProvider } from "./help";
 import { feedback } from "./feedback";
 import { ErrorBoundary } from "./ErrorBoundary";
@@ -167,6 +168,8 @@ export function GameApp({
   const [state, dispatch] = useReducer(reducer, initialToken, initFromToken);
   const [room, setRoom] = useState<RoomEntry | null>(initialRoom ? { kind: "join", code: initialRoom } : null);
   const [roomBack, setRoomBack] = useState(0);
+  // Extra Time: the screens opened, last on top. Empty = not in Extra Time.
+  const [extra, setExtra] = useState<ExtraScreen[]>([]);
   const [profile, setProfile] = useState<StoredProfile>(DEFAULT_PROFILE);
   const [resume, setResume] = useState<ResumeRecord | null>(null);
   const [booted, setBooted] = useState(false);
@@ -258,6 +261,23 @@ export function GameApp({
     setAnalyticsEnabled(settings.analytics);
   }, [lang, settings]);
 
+  const openExtra = useCallback((s: ExtraScreen) => {
+    pushGameEntry();
+    setExtra((x) => [...x, s]);
+    window.scrollTo(0, 0);
+    track({ name: "extra_opened", screen: s.id });
+  }, []);
+  const closeExtra = useCallback(() => {
+    setExtra((x) => x.slice(0, -1));
+    window.scrollTo(0, 0);
+  }, []);
+  // The last finished XI on this device, for the cup and the clash.
+  const lastXI = useMemo(() => {
+    const last = [...profile.gallery].sort((a, b) => b.at - a.at)[0];
+    if (!last || last.lineup.length !== 11 || !last.lineup.every(hasPlayerEra)) return null;
+    return { formation: last.formation, lineup: last.lineup.map(getPlayerEra) };
+  }, [profile.gallery]);
+
   const updateProfile = useCallback((fn: (p: StoredProfile) => StoredProfile) => {
     setProfile((prev) => {
       const next = fn(prev);
@@ -314,6 +334,10 @@ export function GameApp({
       if (room) {
         pushGameEntry();
         setRoomBack((n) => n + 1);
+      } else if (extra.length) {
+        if (extra.length > 1 || stateRef.current.phase !== "HOME") pushGameEntry();
+        setExtra(extra.slice(0, -1));
+        window.scrollTo(0, 0);
       } else if (stateRef.current.phase !== "HOME") {
         resetUrl?.();
         dispatch({ type: "HOME" });
@@ -321,7 +345,7 @@ export function GameApp({
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
-  }, [room, resetUrl]);
+  }, [room, extra, resetUrl]);
 
   // Record the run as soon as its result exists (SIMULATING), so leaving mid-reveal never loses it.
   useEffect(() => {
@@ -701,6 +725,8 @@ export function GameApp({
   const drafting = effectiveSettings(settings, { competitive: competitive(state) });
 
   const content = (() => {
+    const top = extra.at(-1);
+    if (top && !room) return <LazyExtraTime screen={top} go={openExtra} onBack={closeExtra} mine={lastXI} />;
     if (room) {
       return (
         <LazyDuelApp
@@ -745,6 +771,7 @@ export function GameApp({
             onPlay={() => playFresh("home")}
             onDaily={() => playFresh("daily")}
             onWeekly={() => playFresh("weekly")}
+            onExtra={() => openExtra({ id: "hub" })}
             resume={resume}
             onResume={() => resume && resumeRun(resume)}
             onDiscardResume={() => {
@@ -884,6 +911,7 @@ export function GameApp({
               playFresh(state.draft.config.mode === "weekly" ? "weekly" : "home");
             }}
             onRunItBack={runItBack}
+            onCup={() => openExtra({ id: "cup" })}
             onAnalysis={() => {
               track({ name: "analysis_opened", ...cfgProps(state.draft.config) });
               setAnalysis(true);
@@ -934,7 +962,7 @@ export function GameApp({
     <I18nProvider lang={lang} setLang={setLang}>
       <HelpProvider>
       <ErrorBoundary
-        resetKey={room ? `room-${room.kind}` : state.phase}
+        resetKey={room ? `room-${room.kind}` : extra.length ? `extra-${extra.at(-1)!.id}` : state.phase}
         onRecover={() => {
           // A failure on Home itself can only come from stored state: drop the saved draft.
           if (state.phase === "HOME" && !room) {
@@ -942,6 +970,7 @@ export function GameApp({
             setResume(null);
           }
           setRoom(null);
+          setExtra([]);
           setAnalysis(false);
           dispatch({ type: "HOME" });
         }}

@@ -19,7 +19,7 @@ export const BALLON_DOR_WINNERS = [
   "blokhin", "simonsen", "keegan", "rummenigge", "paolo-rossi", "platini", "belanov", "gullit", "van-basten", "papin",
   "matthaus", "roberto-baggio", "stoichkov", "weah", "sammer", "ronaldo", "zidane", "rivaldo", "figo", "owen",
   "nedved", "shevchenko", "ronaldinho", "cannavaro", "kaka", "cristiano-ronaldo", "messi", "modric", "benzema", "rodri",
-  "dembele",
+  "dembele", "kane",
 ];
 
 export const WEEKLY_EVENTS: WeeklyEvent[] = [

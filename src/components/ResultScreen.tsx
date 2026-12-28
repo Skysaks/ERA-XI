@@ -1,13 +1,14 @@
 "use client";
 
 import type { DraftState, SeasonResult } from "@/types";
-import { useEffect, useMemo, useRef } from "react";
+import { Suspense, useEffect, useMemo, useRef } from "react";
 import { formationOf, getFormation, lineupPlayers, verdictMsgs } from "@/engine";
 import { useI18n } from "@/i18n/react";
 import { Pitch } from "./Pitch";
 import { getClub, getClubEra } from "@/data";
 import type { Discovery } from "@/game/collection";
 import { nationName } from "@/knowledge/nations";
+import { LazyParOfDraw } from "./lazy";
 import { Button, EraMark, HomeButton, Stat, Tag } from "./ui";
 
 export interface RecordContext {
@@ -29,6 +30,8 @@ interface ResultProps {
   /** Same seed, new decisions (practice for an already-played Daily). */
   onRunItBack: () => void;
   onAnalysis: () => void;
+  /** Take this XI to the Legends Cup. */
+  onCup?: () => void;
   onHome: () => void;
   /** Achievements unlocked by this run — shown as one quiet line, never a popup. */
   achievements?: string[];
@@ -182,7 +185,7 @@ export function AchievementLine({ ids }: { ids: string[] }) {
   );
 }
 
-export function ResultScreen({ draft, result, record, ptsLabel, rival, onChallenge, onPlayAgain, onRunItBack, onAnalysis, onHome, achievements = [], practice = false, favourite = false, onFavourite, discovery = null, turning = null, onReplayFrom, onCelebrate }: ResultProps) {
+export function ResultScreen({ draft, result, record, ptsLabel, rival, onChallenge, onPlayAgain, onRunItBack, onAnalysis, onCup, onHome, achievements = [], practice = false, favourite = false, onFavourite, discovery = null, turning = null, onReplayFrom, onCelebrate }: ResultProps) {
   const { t, lang } = useI18n();
   const perfect = result.format === "league" && result.points === result.maxPoints;
   const formation = getFormation(formationOf(draft));
@@ -267,6 +270,11 @@ export function ResultScreen({ draft, result, record, ptsLabel, rival, onChallen
         <div className="mt-2">
           <RatingsRow result={result} />
         </div>
+        {onCup && result.format === "league" && (
+          <Suspense fallback={null}>
+            <LazyParOfDraw draft={draft} onCup={onCup} />
+          </Suspense>
+        )}
       </section>
 
       <section className="mt-4 flex flex-1 flex-col lg:mt-0">

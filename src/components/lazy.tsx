@@ -21,6 +21,8 @@ const loaders = {
   gallery: () => import("./GalleryView").then((m) => ({ default: m.GalleryView })),
   school: () => import("./KnowledgeViews").then((m) => ({ default: m.RoleSchoolView })),
   help: () => import("./HelpCenter"),
+  extra: () => Promise.all([import("./extra/ExtraTime"), loadNationality(), loadEraContext()]).then(([m]) => ({ default: m.ExtraTime })),
+  par: () => import("./extra/ParOfDraw").then((m) => ({ default: m.ParOfDraw })),
   myera: () => import("./MyEra").then((m) => ({ default: m.MyEraView })),
 };
 
@@ -31,6 +33,8 @@ export const LazyPassportView = lazy(loaders.passport);
 export const LazyGalleryView = lazy(loaders.gallery);
 export const LazyRoleSchoolView = lazy(loaders.school);
 export const LazyHelpCenter = lazy(loaders.help);
+export const LazyExtraTime = lazy(loaders.extra);
+export const LazyParOfDraw = lazy(loaders.par);
 export const LazyMyEraView = lazy(loaders.myera);
 
 let prefetched = false;
