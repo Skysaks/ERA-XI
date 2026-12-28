@@ -120,6 +120,8 @@ export const knowledgeFr: Record<string, string> = {
   "fact.wc.fourth": "Quatrièmes de la Coupe du monde {year}",
   "fact.wc.quarter": "Quarts de finale de la Coupe du monde {year}",
   "fact.wc.r16": "Huitièmes de finale de la Coupe du monde {year}",
+  "fact.wc.r32": "Seizièmes de finale de la Coupe du monde {year}",
+  "fact.euro.quarter": "Quarts de finale de l'Euro {year}",
   "fact.wc.secondRound": "Éliminés au second tour de la Coupe du monde {year}",
   "fact.wc.group": "Éliminés en phase de groupes de la Coupe du monde {year}",
   "fact.euro.winner": "Champions d'Europe (Euro {year})",

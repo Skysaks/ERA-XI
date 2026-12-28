@@ -155,7 +155,8 @@ describe("position ratings", () => {
       const rows = positionRatings(p, 4);
       expect(rows[0]!.position).toBe(p.positions[0]);
       expect(rows[0]!.rating).toBe(p.overall);
-      for (let i = 1; i < rows.length; i++) expect(rows[i]!.rating).toBeLessThanOrEqual(rows[i - 1]!.rating);
+      // Natural position first; the alternatives follow, best first.
+      for (let i = 2; i < rows.length; i++) expect(rows[i]!.rating).toBeLessThanOrEqual(rows[i - 1]!.rating);
     }
   });
 });

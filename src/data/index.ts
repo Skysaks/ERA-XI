@@ -171,7 +171,7 @@ const versionsOf = new Map<string, string[]>();
  * arrives with engine v3. Old challenge links (v2) keep replaying on exactly their pool.
  */
 const RAW_FILE = new Map(Object.entries(ERA_FILES).flatMap(([file, eras]) => eras.map((raw) => [raw, file] as const)));
-const RAW_WITH_SINCE = Object.entries(ERA_FILES).flatMap(([file, eras]) => eras.map((raw) => ({ raw, since: file.startsWith("v2-") ? 7 : file.startsWith("world-") ? 6 : file.startsWith("more-") || file === "nations" ? 3 : 2 })));
+const RAW_WITH_SINCE = Object.entries(ERA_FILES).flatMap(([file, eras]) => eras.map((raw) => ({ raw, since: file.startsWith("v3-") ? 8 : file.startsWith("v2-") ? 7 : file.startsWith("world-") ? 6 : file.startsWith("more-") || file === "nations" ? 3 : 2 })));
 
 const RAW_ERAS_BY_ID = new Map<string, (typeof RAW_WITH_SINCE)[number]["raw"]>(RAW_WITH_SINCE.map(({ raw }) => [`${raw.team}-${raw.start}`, raw]));
 for (const { raw, since } of RAW_WITH_SINCE) {
@@ -200,7 +200,7 @@ for (const { raw, since } of RAW_WITH_SINCE) {
     bucket: bucketOf(raw.start, raw.end),
     playerEraIds: ids,
     since,
-    provenance: RAW_FILE.get(raw) === undefined || RAW_FILE.get(raw)!.startsWith("more-") || RAW_FILE.get(raw)!.startsWith("world-") || RAW_FILE.get(raw)!.startsWith("v2-") ? "expansion" : "core",
+    provenance: RAW_FILE.get(raw) === undefined || RAW_FILE.get(raw)!.startsWith("more-") || RAW_FILE.get(raw)!.startsWith("world-") || RAW_FILE.get(raw)!.startsWith("v2-") || RAW_FILE.get(raw)!.startsWith("v3-") ? "expansion" : "core",
     europeanCups: team.kind === "club" ? [...new Set([...(raw.euro ?? []), ...europeanCupsOf(raw.team, raw.start, raw.end)])].sort() : [],
   });
 }
@@ -216,6 +216,12 @@ function materialiseEra(eraId: string) {
     const pe = parseRow(h, era.clubId, era.id, era.label);
     parsed.set(pe.id, pe);
   }
+  // Two men with the same short name in one dressing room (Djalma and Nílton Santos): initials, then full names.
+  const squad = era.playerEraIds.map((id) => parsed.get(id)!);
+  const twins = (p: PlayerEra) => squad.some((q) => q !== p && q.shortName === p.shortName);
+  const initial = (p: PlayerEra) => (p.name.includes(" ") ? `${p.name[0]}. ${p.name.slice(p.name.lastIndexOf(" ") + 1)}` : p.name);
+  for (const p of squad.filter(twins).map((x) => [x, initial(x)] as const)) p[0].shortName = p[1];
+  for (const p of squad.filter(twins)) p.shortName = p.name;
 }
 
 export const ALL_CLUB_ERAS: readonly ClubEra[] = [...clubEras.values()];

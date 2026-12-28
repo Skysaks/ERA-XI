@@ -17,6 +17,7 @@ import { META as V2C } from "./v2-italy-germany";
 import { META as V2D } from "./v2-france-lowlands";
 import { META as V2E } from "./v2-east";
 import { META as V2F } from "./v2-americas-africa";
+import { META as V3 } from "./v3";
 
-export const ERA_META: Record<string, EraMetaRaw> = { ...P1, ...P2, ...P3, ...P4, ...P5, ...AFRICA, ...AMERICAS, ...ASIA, ...V2A, ...V2B, ...V2C, ...V2D, ...V2E, ...V2F };
+export const ERA_META: Record<string, EraMetaRaw> = { ...P1, ...P2, ...P3, ...P4, ...P5, ...AFRICA, ...AMERICAS, ...ASIA, ...V2A, ...V2B, ...V2C, ...V2D, ...V2E, ...V2F, ...V3 };
 export type { EraMetaRaw, HonourCode, StyleTag } from "./types";

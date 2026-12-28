@@ -127,6 +127,8 @@ export const knowledgeEn: Record<string, string> = {
   "fact.wc.fourth": "Fourth at the {year} World Cup",
   "fact.wc.quarter": "Quarter-finalists at the {year} World Cup",
   "fact.wc.r16": "Round of 16 at the {year} World Cup",
+  "fact.wc.r32": "Round of 32 at the {year} World Cup",
+  "fact.euro.quarter": "Quarter-finalists at Euro {year}",
   "fact.wc.secondRound": "Out in the second group stage of the {year} World Cup",
   "fact.wc.group": "Out in the group stage of the {year} World Cup",
   "fact.euro.winner": "European champions (Euro {year})",

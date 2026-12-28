@@ -14,7 +14,7 @@ export const ISO2: Record<string, string> = {
   ISR: "IL", IRN: "IR", CAN: "CA", JAM: "JM", TRI: "TT", CRC: "CR", HON: "HN", ECU: "EC", VEN: "VE", BOL: "BO", RSA: "ZA",
   ZAM: "ZM", CPV: "CV", GAB: "GA", TOG: "TG", BFA: "BF", COD: "CD", GER: "DE", IRL: "IE", BLR: "BY", MOZ: "MZ", KEN: "KE",
   SMR: "SM", LBR: "LR", ANG: "AO", CHN: "CN", KSA: "SA", QAT: "QA", NZL: "NZ", LUX: "LU", CYP: "CY", LTU: "LT", LVA: "LV",
-  EST: "EE", KOS: "XK", ZIM: "ZW", SLV: "SV", PAN: "PA", GUA: "GT", CUB: "CU", HAI: "HT", DOM: "DO", SUR: "SR", CUW: "CW", GNB: "GW", BEN: "BJ", CHA: "TD",
+  EST: "EE", KOS: "XK", ZIM: "ZW", SLV: "SV", PAN: "PA", GUA: "GT", CUB: "CU", HAI: "HT", DOM: "DO", SUR: "SR", CUW: "CW", GNB: "GW", BEN: "BJ", CHA: "TD", GAM: "GM", PUR: "PR",
 };
 /** Codes named through i18n (`nation.<CODE>`): no ISO region exists for them. */
 export const HISTORICAL_NATIONS = ["ENG", "SCO", "WAL", "NIR", "URS", "YUG", "SCG", "TCH", "CIS", "GDR"] as const;

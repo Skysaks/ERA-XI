@@ -23,6 +23,17 @@ import { ERAS as V2_ITGER } from "./v2-italy-germany";
 import { ERAS as V2_FRLOW } from "./v2-france-lowlands";
 import { ERAS as V2_EAST } from "./v2-east";
 import { ERAS as V2_AMAF } from "./v2-americas-africa";
+import { ERAS as V3_NATIONS_EUROPE } from "./v3-nations-europe";
+import { ERAS as V3_NATIONS_WORLD } from "./v3-nations-world";
+import { ERAS as V3_ENGLAND } from "./v3-england";
+import { ERAS as V3_SPAIN } from "./v3-spain";
+import { ERAS as V3_ITALY } from "./v3-italy";
+import { ERAS as V3_GERMANY } from "./v3-germany";
+import { ERAS as V3_FRANCE } from "./v3-france";
+import { ERAS as V3_LOWLANDS_PORTUGAL } from "./v3-lowlands-portugal";
+import { ERAS as V3_SCOTLAND_EAST } from "./v3-scotland-east";
+import { ERAS as V3_AMERICAS_ASIA } from "./v3-americas-asia";
+import { ERAS as V3_2026 } from "./v3-2026";
 
 /** Per-file groups (used by the data validator to report where a problem lives). */
 export const ERA_FILES: Record<string, readonly RawEra[]> = {
@@ -31,6 +42,17 @@ export const ERA_FILES: Record<string, readonly RawEra[]> = {
   "more-2010s": MORE_2010S, "more-2020s": MORE_2020S, "more-nations": MORE_NATIONS, "more-nations2": MORE_NATIONS2,
   "world-africa": WORLD_AFRICA, "world-americas": WORLD_AMERICAS, "world-asia": WORLD_ASIA,
   "v2-britain": V2_BRITAIN, "v2-iberia": V2_IBERIA, "v2-italy-germany": V2_ITGER, "v2-france-lowlands": V2_FRLOW, "v2-east": V2_EAST, "v2-americas-africa": V2_AMAF,
+  "v3-nations-europe": V3_NATIONS_EUROPE,
+  "v3-nations-world": V3_NATIONS_WORLD,
+  "v3-england": V3_ENGLAND,
+  "v3-spain": V3_SPAIN,
+  "v3-italy": V3_ITALY,
+  "v3-germany": V3_GERMANY,
+  "v3-france": V3_FRANCE,
+  "v3-lowlands-portugal": V3_LOWLANDS_PORTUGAL,
+  "v3-scotland-east": V3_SCOTLAND_EAST,
+  "v3-americas-asia": V3_AMERICAS_ASIA,
+  "v3-2026": V3_2026,
 };
 
 /**

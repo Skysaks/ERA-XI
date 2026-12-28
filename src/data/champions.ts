@@ -17,7 +17,7 @@ export const EUROPEAN_CUP_WINNERS: Readonly<Record<number, string>> = {
   2006: "barcelona", 2007: "ac-milan", 2008: "man-united", 2009: "barcelona", 2010: "inter",
   2011: "barcelona", 2012: "chelsea", 2013: "bayern", 2014: "real-madrid", 2015: "barcelona",
   2016: "real-madrid", 2017: "real-madrid", 2018: "real-madrid", 2019: "liverpool", 2020: "bayern",
-  2021: "chelsea", 2022: "real-madrid", 2023: "man-city", 2024: "real-madrid", 2025: "psg",
+  2021: "chelsea", 2022: "real-madrid", 2023: "man-city", 2024: "real-madrid", 2025: "psg", 2026: "psg",
 };
 
 export function europeanCupsOf(teamId: string, start: number, end: number): number[] {

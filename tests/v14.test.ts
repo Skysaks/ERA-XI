@@ -104,8 +104,8 @@ describe("weekly events", () => {
 });
 
 describe("one league", () => {
-  it("offers the five big leagues and draws only from the chosen country", () => {
-    expect(oneLeagueIds().sort()).toEqual(["ENG", "ESP", "FRA", "GER", "ITA"]);
+  it("offers six countries and draws only from the chosen one", () => {
+    expect(oneLeagueIds().sort()).toEqual(["BRA", "ENG", "ESP", "FRA", "GER", "ITA"]);
     for (const seed of SEEDS.slice(0, 10)) {
       const random = createDraft(cfg(seed, "oneleague"));
       expect(random.draw.league).toBe(seededLeague(seed, ENGINE_VERSION));

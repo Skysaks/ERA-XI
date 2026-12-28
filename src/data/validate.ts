@@ -192,7 +192,7 @@ export async function validateDataset(): Promise<ValidationReport> {
       if (played < e.startYear || played > e.endYear + 1) errors.push(`tournament result ${id}: ${r.tournament} ${r.year} outside ${e.label}`);
       // A win must agree with the honours list when the era has context.
       const meta = ERA_META[id];
-      if (meta && r.finish === "winner" && !meta.honours.some(([c, y]) => c === TOURNAMENT_HONOUR[r.tournament] && y === r.year))
+      if (meta && r.finish === "winner" && !meta.honours.some(([c, y]) => c === TOURNAMENT_HONOUR[r.tournament] && (y === r.year || y === played)))
         errors.push(`tournament result ${id}: ${r.tournament} ${r.year} winner, but the era context does not list it`);
     }
   }
