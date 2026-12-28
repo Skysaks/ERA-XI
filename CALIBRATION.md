@@ -1,4 +1,4 @@
-# ERA XI — season model calibration (engines v4, v5 and v6)
+# ERA XI — season model calibration (engines v4 to v8)
 
 Every number below is measured, not assumed. Tools:
 
@@ -245,3 +245,32 @@ No parameter re-tuned.
 **Exposure (10,000 drafts, `docs/diversity-audit.md`):** 99.8% of 3,100 players offered at least once; top 1%
 of players 5.8% of "seen" events (v6 on the same protocol: 6.1%); 2.3% of players met in a game were already
 met in the previous one.
+
+## 10. Engine v8 (V3.0): 301 new team eras
+
+**What changed.** 584 eras, 8,905 PlayerEras, 5,949 players. The new sides are mostly levels 76–84. With the even
+shuffle used until v7, that made drafts clearly weaker: competent 82.9 points on average (v7: 88.8), 3.4% at 100+.
+
+**The fix.** Eras are drawn with a weight of `exp(0.22 × (strength − 84))`, where strength is the mean rating of a
+side's eleven best players. The season model and its parameters are unchanged.
+
+| pull | competent mean | competent ≥100 | expert mean |
+|---|---|---|---|
+| none | 82.9 | 3.4% | 81.5 |
+| 0.15 | 86.4 | 7.9% | 84.8 |
+| **0.22** | **88.8** | **12.0%** | **87.3** |
+| 0.30 | 91.0 | 18.1% | 89.8 |
+
+(700 drafts × 4 seasons per policy.) Full run, 2,000 drafts × 10 seasons (`docs/calibration-v8-report.md`):
+
+| policy | v7 mean | v8 mean | v7 ≥100 | v8 ≥100 | v8 ≥110 | v8 exact 114 |
+|---|---|---|---|---|---|---|
+| novice | 77.6 | 77.6 | 4.2% | 4.5% | 0.10% | 4.8e-3% |
+| competent | 88.8 | 89.1 | 11.1% | 11.8% | 0.25% | 0.01% |
+| expert | 87.3 | 87.4 | 7.8% | 9.0% | 0.18% | 7.5e-3% |
+
+**Exposure (4,000 drafts):** 95.8% of 8,905 PlayerEras offered at least once; the most drawn side (Barcelona
+2008–2012) is in 15.6% of drafts; 2.4% of players met in a game were already met in the previous one.
+
+**Extra Time.** A drafter that always takes the best immediate gain completes 33% of Dynasties (200 runs) and
+wins 8% of Legends Cups, with 27% group exits (60 runs).

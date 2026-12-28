@@ -435,6 +435,33 @@ Periods (share of options): pre1980 20.3% · 1990s 18.3% · 2000s 16.8% · 1980s
 
 Natural positions (share of options): CB 19.2% · ST 16.7% · CM 13.0% · GK 8.6% · AM 8.5% · RB 7.2% · LB 7.1% · DM 6.2% · LW 5.5% · RW 4.8% · RM 1.5% · LM 0.9% · LWB 0.4% · RWB 0.3%
 
+## V3.0: engine v8, 4,000 drafts (`node scripts/run-ts.mjs scripts/diversity-audit.ts 4000 8`)
 
+Twice the pool, drawn with the strength pull of CALIBRATION.md §10.
+
+### Most drawn team eras (share of drafts)
+
+Barcelona 2008–2012 15.6% · PSG 2026 11.8% · Manchester City 2017–2023 11.1% · AC Milan 2003–2007 11.0% · Barcelona 2014–2018 9.9% · Real Madrid 2022–2025 9.9% · Bayern Munich 2019–2024 9.8% · Real Madrid 2000–2004 9.6% · Bayern Munich 2012–2016 9.6% · AC Milan 1989–1994 9.3%
+
+### Coverage & repetition
+
+- Distinct PlayerEras offered: 8532 of 8905 (95.8%).
+- Consecutive games: on average 2.4% of the players met in a draft were already met in the previous one (0 of 3999 pairs ≥ 20%).
+- Discovery curve (distinct players met by one player after n games): 10 → 405 · 25 → 854 · 50 → 1381 · 100 → 2172 · 200 → 3117 · 500 → 4295 · 1000 → 4912.
+- Repetition flags: PlayerEras offered in >10% of drafts: none; identities offered in >15% of drafts: maldini 15.7%, messi 15.7%.
+
+### Top 25 PlayerEras (share of drafts in which offered)
+
+ac-milan-1989:van-basten 7.7% · barcelona-2008:iniesta 7.5% · ac-milan-2003:kaka 7.4% · ac-milan-2003:shevchenko 7.4% · barcelona-2008:abidal 7.2% · bayern-2019:kimmich 7.2% · barcelona-2008:xavi 7.0% · barcelona-2008:messi 6.7% · barcelona-2008:victor-valdes 6.5% · man-city-2017:haaland 6.5% · psg-2026:vitinha 6.2% · bayern-2019:davies 5.8% · bayern-2012:alaba 5.8% · man-city-2017:cancelo 5.7% · ac-milan-1989:baresi 5.5% · ac-milan-2003:nesta 5.5% · barcelona-2008:puyol 5.4% · real-madrid-2000:zidane 5.3% · ajax-1994:litmanen 5.3% · real-madrid-2022:vinicius-jr 5.3% · juventus-1982:platini 5.3% · psg-2026:nuno-mendes 5.3% · real-madrid-2014:modric 5.3% · ajax-1970:cruyff 5.2% · inter-2008:sneijder 5.2%
+
+### Clubs & nations (227 teams drawn)
+
+Most frequent teams (share of drafts): Real Madrid 44.3% · Barcelona 43.0% · AC Milan 37.9% · Bayern Munich 33.8% · Liverpool 33.6% · Juventus 33.4% · PSG 28.9% · Inter 25.9% · Manchester United 24.4% · Chelsea 22.2% · Arsenal 20.9% · Ajax 18.2%
+
+Players' nationalities (share of options): ITA 10.2% · BRA 10.0% · ESP 9.7% · ENG 8.9% · FRA 8.7% · GER 8.0% · ARG 5.9% · NED 5.4% · POR 4.1% · SCO 2.8% · BEL 1.6% · URU 1.6% · DEN 1.2% · SWE 1.0% · CRO 0.9% · 101 nationalities in total
+
+Periods (share of options): 2010s 18.1% · pre1980 17.8% · 2000s 17.8% · 1990s 17.3% · 2020s 16.2% · 1980s 12.8%
+
+Natural positions (share of options): CB 19.0% · ST 16.2% · CM 12.5% · AM 8.9% · GK 8.7% · LB 7.5% · RB 7.1% · DM 6.5% · LW 5.5% · RW 5.2% · RM 1.4% · LM 0.8% · LWB 0.4% · RWB 0.3%
 
 

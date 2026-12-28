@@ -194,3 +194,31 @@ No redesign, no new mode, no economy. Old links replay on their own pool (v2–v
 - **Diversity:** 10,000-draft audit (`npm run audit:diversity -- 7`, `docs/diversity-audit.md`): 99.8% of players and PlayerEras offered, top 1% = 5.8% of exposure, 2.3% overlap between consecutive games, no repetition flag. Calibration v7: `CALIBRATION.md` §9.
 - **Multiplayer:** audit and 13 fixes (`docs/multiplayer-audit.md`): expired vs unknown rooms, sweep on every path, idempotent lock retry, engine-mismatch refusal, instant resume on unlock/online, single in-flight poll, seat token in a header, party host migration, explicit `duelPhase` state machine, "Finish solo" when the opponent leaves, ATT/MID/DEF/FIT under the /114 duel score, "This draw, solo". Tests: `tests/v20.test.ts` + two-browser `npm run qa:duel` (iPhone-size EN vs Android-size FR, 18 checks). Founder script: `MULTIPLAYER_QA.md`. Dev-only diagnostics: `localStorage["eraxi:debug"]="1"`.
 - **Fix:** a season beat (e.g. `MD 1 · FIRST DEFEAT`) could stay on screen for the whole broadcast; hide timers no longer cancelled by the matchday tick.
+
+## V3.0 — twice the football, and Extra Time (engine v8)
+
+Old links replay on their own pool (v2–v7 unchanged).
+
+**Dataset**
+
+- 301 team eras added (72 clubs and 15 nations are new): **584 eras, 8,905 PlayerEras, 5,949 players**, 1,727 of them with several versions. From Uruguay 1930 to the 2026 World Cup: Spain, Argentina, England, France, Norway, Morocco, Switzerland, Belgium, Egypt, Portugal and Cape Verde 2026, plus PSG and Arsenal 2026.
+- World Cup squads compared with the open Fjelstul World Cup Database: 1,451 rows, 14 differences, all reviewed. Leagues, cups and continental titles come from the champions lists linked in `src/data/eraMeta/v3.ts`. Where honours were not checked (58 club eras), the game shows none.
+- Tournament results for the 120 new national eras. Ballon d'Or 2026 (Kane) and Champions League 2026 (PSG) added.
+- Two players with the same short name in one side are now told apart (`D. Santos` and `N. Santos`).
+
+**Engine v8**
+
+- The pool doubled, mostly with good-but-not-great sides, and an even shuffle made every draft about 6 points weaker. Great sides now come up more often: competent drafting is back to 89.1 points on average (v7: 88.8), 11.8% at 100+ (v7: 11.1%). See CALIBRATION.md §10.
+- One League adds Brazil, and only offers countries that can always fill a draft.
+
+**Extra Time** (Home → Extra Time; its own chunk, works offline)
+
+- **Dynasty.** Pick one of three great sides of the 1950s–70s, then live through six decades. Everyone loses rating each decade, five signings per window, a rising points target, and the second miss ends the reign. Each offer says who would leave and what the side gains.
+- **Legends Cup.** Your last XI (or any club side) against 31 national sides at their best: eight groups of four, last 16 to final, extra time and penalties, scorers.
+- **Clash of Eras.** Any two sides: chances over 90 minutes, a match with its scorers, and a running series.
+- **The Thread** (daily). Link two players through the sides they shared; par is the shortest link there is.
+- **Mystery Career** (daily). Six tries; each miss gives away one of his sides and compares country, position, period, side and peak rating.
+- **Almanac.** Every player and side, with careers, best XIs and honours.
+- **Par of the draw**, under each season result: the best XI found in the offers you saw, and the share of its expected points you reached.
+
+Quality gates: 226 unit tests (15 in `tests/v30.test.ts`), typecheck, lint, `npm run validate:data` (0 errors), browser tour of every Extra Time screen on phone and desktop in French, English and Spanish.

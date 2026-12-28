@@ -11,13 +11,22 @@
 
 A one-minute football drafting game. Eleven club + era draws, one pick per draw, auto-placed into your formation, then a 38-match season (max 114 points). The result becomes a self-verifying challenge link: a friend gets the exact same draws and tries to beat your XI.
 
-**V2.0 at a glance**
+![Clash of Eras: Brazil 1970 against France 1998](docs/captures/choc-des-epoques.png)
+
+**V3.0 at a glance**
 
 - 16 rulesets (Classic, Daily XI, Football IQ, Nations, Era Lock, Champions, Cult XI, Gauntlet, Blitz…), 13 formations
 - **Live Duel** (1v1, simultaneous hidden picks, server-authoritative) and **Party rooms** (2–8 players)
-- Dataset: 140 teams (93 clubs, 47 nations), 283 eras from the 1950s to 2025, 4,024 player-eras, 3,100 players, with ERA XI's own rating model (no commercial game's ratings are used)
+- **Extra Time**: six games around the draft, all offline
+  - *Dynasty*: found a club in the 1950s–70s and rebuild it for six decades while the squad ages
+  - *Legends Cup*: your XI against 31 national sides at their best, groups to final
+  - *Clash of Eras*: any side against any other, with the odds and the scorers
+  - *The Thread* and *Mystery Career*: two puzzles a day, the same for everyone
+  - *Almanac*: every player and every side, searchable
+- **Par of the draw**: after each season, the best XI that was in your offers and how close you came
+- Dataset: 227 teams (165 clubs, 62 nations), 584 eras from 1930 to the 2026 World Cup, 8,905 player-eras, 5,949 players, with ERA XI's own rating model (no commercial game's ratings are used)
 - French, English and Spanish · installable PWA, playable offline · single-file standalone build
-- Pure TypeScript engine, deterministic seeded draws and simulation, 211 automated tests, end-to-end and two-browser multiplayer playtests
+- Pure TypeScript engine, deterministic seeded draws and simulation, 226 automated tests, end-to-end and two-browser multiplayer playtests
 
 ## Run it
 
@@ -45,10 +54,10 @@ Browser scripts (`e2e/`, `scripts/playtest-*.mjs`, `scripts/audit-mobile.mjs`, `
 ```
 src/
   types/        Domain types (Player, PlayerEra, ClubEra, Formation, DraftState, SeasonResult…)
-  data/         Dataset: 93 clubs + 47 nations, 283 eras (1950s → 2025), 4,024 PlayerEras, 3,100 players
+  data/         Dataset: 165 clubs + 62 nations, 584 eras (1930 → 2026), 8,905 PlayerEras, 5,949 players
     champions.ts        European Cup / Champions League winners table (drives the Champions mode)
     teams.ts            team registry (display names isolated for licensing swaps)
-    eras/*.ts           one file per period (pre1980, 1980s, 1990s, 2000s, 2010s, 2020s, nations)
+    eras/*.ts           one file per period or region (V3.0: v3-*.ts)
     archetypes.ts       19 role archetypes → attributes; derived rating
     opponents.ts        ERA LEAGUE: 52 iconic sides in 4 tiers
     index.ts            lazy registry (ids eager, PlayerEra parsed per era on first use)
@@ -72,6 +81,11 @@ src/
   game/
     machine.ts    explicit state machine (HOME, CHALLENGE_INTRO, DRAFTING, XI_COMPLETE, SIMULATING, RESULT, CHALLENGE_RESULT)
     storage.ts    localStorage profile (records, per-mode bests, daily official attempt, passport, challenge history)
+  games/        Extra Time — pure logic, seeded like the engine
+    world.ts            the dataset as people and dressing rooms (namesakes told apart, search)
+    match.ts            a side at its best, chances, one match with its scorers
+    dynasty.ts, cup.ts, thread.ts, mystery.ts, par.ts   one file per game
+    i18n.ts, store.ts   texts (three languages side by side), progress on this device
   multiplayer/  Rooms — framework-free, transport-agnostic
     roomEngine.ts       authoritative pure reducer (applyIntent), redacted snapshots, verified scores
     server.ts           RoomServer (create/join/intent/poll/results/sweep) — wrapped by the API routes
@@ -86,11 +100,11 @@ src/
   server/rooms.ts  process singleton, rate limits and body-size cap for the API routes
   stats/pickStats.ts  pick-statistics structures + local event queue (nothing displayed yet)
   i18n/         en.ts (source keys) · fr.ts · es.ts (typed: a missing key fails the build) · react.tsx provider
-  components/   React UI (GameApp orchestrates; one component per screen + Pitch, ShareSheet, ui; DuelApp = rooms)
+  components/   React UI (GameApp orchestrates; one component per screen + Pitch, ShareSheet, ui; DuelApp = rooms; extra/ = Extra Time)
   utils/        analytics (provider-agnostic), share card (canvas)
   app/          Next.js routes: /, /c/[token] (+ OpenGraph image), /r/[code] (room link), /api/rooms, /api/rooms/[code]
   standalone.tsx  single-file build entry
-tests/          15 suites, 211 tests (engine, data integrity, i18n, multiplayer, API hardening, one suite per release)
+tests/          16 suites, 226 tests (engine, data integrity, i18n, multiplayer, API hardening, one suite per release)
 scripts/        calibration, Playwright playtests, standalone build
 ```
 
@@ -122,8 +136,9 @@ scripts/        calibration, Playwright playtests, standalone build
 
 ## Known limitations
 
-- **Dataset is editorial, and the expansion half is less verified** (see `ratingConfidence`). The 122 eras added in V1.3 were authored from football knowledge with a validator (structure, positions, levels, namesakes) and only partial source checks (some finals line-ups and federation squad lists). Expect a few wrong squad members or debatable levels, especially pre-1980. `data-authoring/GUIDE.md` + `scripts/validate-data.ts` are the correction workflow. 4,024 PlayerEras with judgement-based levels; attributes come from 19 archetype templates plus per-player traits. Credible enough for real dilemmas, not a statistics product. Pre-1980 ratings carry `ratingConfidence: low`. Some classic squads have only 11–12 players (listed in `docs/data-quality.md`).
-- **V2.0 eras were authored with AI assistance and spot-checked, not line-by-line verified.** Two older identity merges are known and kept so v5/v6 draws do not change: `danilo` (São Paulo 2005 attacking midfielder merged with the Juventus/Santos right-back) and `perea` (Colombia 1994 merged with Atlético 2008). Coverage is Europe-heavy: 77% of PlayerEras by team country (South America 14%, Africa 4.5%, Asia/Oceania 2.7%, North/Central America 2.0%).
+- **Dataset is editorial, and the expansion half is less verified** (see `ratingConfidence`). The 122 eras added in V1.3 were authored from football knowledge with a validator (structure, positions, levels, namesakes) and only partial source checks (some finals line-ups and federation squad lists). Expect a few wrong squad members or debatable levels, especially pre-1980. `data-authoring/GUIDE.md` + `scripts/validate-data.ts` are the correction workflow. 8,905 PlayerEras with judgement-based levels; attributes come from 19 archetype templates plus per-player traits. Credible enough for real dilemmas, not a statistics product. Pre-1980 ratings carry `ratingConfidence: low`. Some classic squads have only 11–12 players (listed in `docs/data-quality.md`).
+- **V2.0 and V3.0 eras were cross-checked, not line-by-line verified.** V3.0 World Cup squads were compared with the open Fjelstul World Cup Database (1,451 rows, about 99% agreement after corrections) and the 2026 squads with an open squad list; club squads were checked by name, nationality and age, which cannot catch every wrong season. 58 club eras have no coach or honours shown, because those were not checked. Six identity merges are known (`julio-cesar`, `poulsen`, `danilo`, `perea`, `vargas`, `toni`): their ids stay as they are so old links replay, and Extra Time tells the men apart. Coverage is Europe-heavy: 78% of PlayerEras by team country (South America 13%, Africa 4.3%, Asia/Oceania 2.5%, North/Central America 2.1%).
+- **Extra Time progress is local** (its own storage key). The daily puzzles use the UTC date, like the Daily XI. The Par of the draw is a local search: the XI shown is the best one found, not a proof that none is better.
 - **Keeper trap.** A draft can end without a goalkeeper if every keeper offered is skipped; it is heavily punished (by design) and flagged three ways, but it remains the most common cause of very low scores in bot testing.
 - **Real team and player names** are used as plain text (opponents included). Names are isolated in `teams.ts` / `opponents.ts` for a licensing pass; no crests or photos.
 - **Picks are inside the challenge link.** They're not displayed before completion, but a technical user can decode the base64. Hiding them properly needs a server (store the run, link by id).
@@ -155,7 +170,7 @@ scripts/        calibration, Playwright playtests, standalone build
 
 ## Documentation
 
-- [`docs/CHANGELOG.md`](docs/CHANGELOG.md) — what each version (V1.1 → V2.0) changed and why
+- [`docs/CHANGELOG.md`](docs/CHANGELOG.md) — what each version (V1.1 → V3.0) changed and why
 - [`CALIBRATION.md`](CALIBRATION.md) and `docs/calibration-*.md` — season-model calibration
 - [`docs/multiplayer-audit.md`](docs/multiplayer-audit.md) and [`MULTIPLAYER_QA.md`](MULTIPLAYER_QA.md) — Live Duel audit and manual QA script
 - [`docs/data-quality.md`](docs/data-quality.md), [`docs/diversity-audit.md`](docs/diversity-audit.md) — dataset coverage and draw diversity
