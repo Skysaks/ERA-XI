@@ -43,7 +43,7 @@ export function identityDamping(p: PlayerEra, engineVersion = 99): number {
   const key = `${engineVersion}:${p.playerId}`;
   let n = versionCount.get(key);
   if (n === undefined) {
-    n = Math.max(1, playerEraIdsOf(p.playerId).filter((id) => getClubEra(id.slice(0, id.indexOf(":"))).since <= engineVersion).length);
+    n = Math.max(1, playerEraIdsOf(p.playerId, engineVersion).length);
     versionCount.set(key, n);
   }
   return 1 / n;

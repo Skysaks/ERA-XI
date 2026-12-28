@@ -6,7 +6,7 @@
  * d'Or years. The UI turns them into short localized sentences; no fact is ever generated.
  * Every fact carries a source id (SOURCES); `checked` records how it was verified.
  */
-import { getClubEra, playerIdOf } from "@/data";
+import { getClubEra, playerIdOf, rootEraId } from "@/data";
 
 export interface Source {
   id: string;
@@ -318,7 +318,7 @@ export interface Fact {
 
 export function eraFacts(clubEraId: string): Fact[] {
   const out: Fact[] = [];
-  const r = NATION_ERA_RESULTS[clubEraId];
+  const r = NATION_ERA_RESULTS[rootEraId(clubEraId)];
   if (r) {
     const kind = r.tournament === "wc" ? "eraWorldCup" : r.tournament === "euro" ? "eraEuro" : r.tournament === "afcon" ? "eraAfcon" : r.tournament === "olympics" ? "eraOlympics" : "eraCopa";
     out.push({ kind, params: { year: r.year, finish: r.finish }, source: r.tournament === "wc" ? (["winner", "final", "third", "fourth"].includes(r.finish) ? "wcTop4" : "wcRounds") : r.tournament === "euro" ? "euroFinals" : r.tournament === "afcon" ? "afcon" : r.tournament === "olympics" ? "olympics" : "copa" });

@@ -23,8 +23,8 @@ const finish = (seed: string, choose: (s: DraftState) => number = () => 0): Draf
 };
 
 describe("engine v8", () => {
-  it("is current, and every earlier version still draws its own pool", () => {
-    expect(ENGINE_VERSION).toBe("8");
+  it("stays supported, and every earlier version still draws its own pool", () => {
+    expect(SUPPORTED_ENGINE_VERSIONS).toContain("8");
     expect(SUPPORTED_ENGINE_VERSIONS).toContain("7");
     for (const seed of ["a", "b", "c"]) {
       const old = createDraft({ seed, formation: "433", mode: "classic", engineVersion: "7" });

@@ -92,6 +92,8 @@ export interface ClubEra {
   playerEraIds: string[];
   /** First engine version whose draws include this era (dataset versioning). */
   since: number;
+  /** Last engine version that drew this version of the side; undefined = the current one. */
+  until?: number;
   /** European Cup / Champions League finals won by this squad (clubs). */
   europeanCups: number[];
   /** Authoring provenance: "core" (V1 files, most reviewed) or "expansion" (V1.3+ files). Internal. */

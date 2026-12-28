@@ -6,7 +6,7 @@
  * Warnings are editorial: plausible but worth a human look (namesakes, rating jumps, thin eras).
  * Never imported by the app: no bundle cost.
  */
-import { ALL_CLUB_ERAS, ALL_PLAYER_IDS, getClub, getPlayerEra, loadNationality, nationOf, playerEraIdsOf } from "@/data";
+import { ALL_CLUB_ERAS, ALL_PLAYER_IDS, getClub, getPlayerEra, loadNationality, nationOf, playerEraIdsOf, rootEraId } from "@/data";
 import { TEAMS } from "@/data/teams";
 import { ERA_META } from "@/data/eraMeta";
 import { NATION_ERA_RESULTS } from "@/knowledge/facts";
@@ -43,7 +43,7 @@ const TOURNAMENT_HONOUR: Record<string, string> = { wc: "world-cup", euro: "euro
 export async function validateDataset(): Promise<ValidationReport> {
   const errors: string[] = [];
   const warnings: string[] = [];
-  const eraById = new Map(ALL_CLUB_ERAS.map((e) => [e.id, e]));
+  const eraById = new Map(ALL_CLUB_ERAS.map((e) => [rootEraId(e.id), e]));
 
   // ── teams ──
   const teamIds = new Set<string>();
@@ -125,7 +125,7 @@ export async function validateDataset(): Promise<ValidationReport> {
   for (const pid of ALL_PLAYER_IDS) {
     const ids = playerEraIdsOf(pid);
     const ps = ids.map(getPlayerEra);
-    const eras = ids.map((id) => eraById.get(id.slice(0, id.indexOf(":")))!);
+    const eras = ids.map((id) => eraById.get(rootEraId(id.slice(0, id.indexOf(":"))))!);
     if (new Set(ps.map((p) => p.name)).size > 1) errors.push(`${pid}: one identity, several names (${[...new Set(ps.map((p) => p.name))].join(" / ")})`);
     const span = Math.max(...eras.map((e) => e.endYear)) - Math.min(...eras.map((e) => e.startYear));
     if (span > 22) warnings.push(`${pid}: versions span ${span} years — check for a namesake (${eras.map((e) => `${getClub(e.clubId).name} ${e.label}`).join("; ")})`);

@@ -5,7 +5,7 @@
  */
 import type { DraftState, EraBucket, FormationId, ModeId, SeasonResult } from "@/types";
 import { isLang, type Lang } from "@/i18n";
-import { getClubEra, playerIdOf } from "@/data";
+import { currentEraId, currentPlayerEraId, getClubEra, playerIdOf } from "@/data";
 import { isFormationId, isModeId } from "@/engine";
 import { DEFAULT_SETTINGS, sanitizeSettings, type Settings } from "./settings";
 import { addActivity, localDay } from "./form";
@@ -334,11 +334,11 @@ export function loadProfile(): StoredProfile {
         hundreds: num(r.hundreds) ?? 0,
       },
       passport: {
-        seenPlayerEras: strArr(pp.seenPlayerEras),
-        pickedPlayerEras: strArr(pp.pickedPlayerEras),
+        seenPlayerEras: [...new Set(strArr(pp.seenPlayerEras).map(currentPlayerEraId))],
+        pickedPlayerEras: [...new Set(strArr(pp.pickedPlayerEras).map(currentPlayerEraId))],
         players: strArr(pp.players),
         clubs: strArr(pp.clubs),
-        eras: strArr(pp.eras),
+        eras: [...new Set(strArr(pp.eras).map(currentEraId))],
         nations: strArr(pp.nations).filter((c) => /^[A-Z]{3}$/.test(c)),
       },
       scoringSeen: num(p.scoringSeen) ?? (num(p.games) ?? 0),
@@ -523,9 +523,9 @@ function mergeUnique(a: string[], add: Iterable<string>): string[] {
 export function recordDiscovery(p: StoredProfile, draft: DraftState): StoredProfile {
   const offers = [...draft.draw.rounds];
   if (draft.rerollRound !== null) offers.push(draft.draw.reserve);
-  const seen = offers.flatMap((o) => o.options);
-  const picked = draft.picks.map((x) => x.playerEraId);
-  const eras = offers.map((o) => o.clubEraId);
+  const seen = offers.flatMap((o) => o.options).map(currentPlayerEraId);
+  const picked = draft.picks.map((x) => currentPlayerEraId(x.playerEraId));
+  const eras = offers.map((o) => currentEraId(o.clubEraId));
   return {
     ...p,
     passport: {

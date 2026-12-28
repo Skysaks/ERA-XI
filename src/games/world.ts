@@ -6,7 +6,7 @@
  * challenge links replay on them), so they are told apart here.
  */
 import type { ClubEra, PlayerEra, Position } from "@/types";
-import { ALL_CLUB_ERAS, getClub, getClubEra, getPlayerEra, nationOf } from "@/data";
+import { ALL_CLUB_ERAS, getClub, getClubEra, getPlayerEra, nationOf, playerIdOf, rootEraId } from "@/data";
 import { POSITION_LINE } from "@/engine";
 
 const NAMESAKES: Record<string, string> = {
@@ -28,7 +28,7 @@ export interface Person {
   position: Position;
 }
 
-export const personIdOf = (playerEraId: string): string => NAMESAKES[playerEraId] ?? playerEraId.slice(playerEraId.indexOf(":") + 1);
+export const personIdOf = (playerEraId: string): string => NAMESAKES[`${rootEraId(playerEraId.slice(0, playerEraId.indexOf(":")))}:${playerIdOf(playerEraId)}`] ?? playerIdOf(playerEraId);
 
 const persons = new Map<string, Person>();
 const squads = new Map<string, string[]>();

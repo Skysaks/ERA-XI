@@ -34,6 +34,7 @@ import { ERAS as V3_LOWLANDS_PORTUGAL } from "./v3-lowlands-portugal";
 import { ERAS as V3_SCOTLAND_EAST } from "./v3-scotland-east";
 import { ERAS as V3_AMERICAS_ASIA } from "./v3-americas-asia";
 import { ERAS as V3_2026 } from "./v3-2026";
+import { ERAS as V4_CLUBS } from "./v4-clubs";
 
 /** Per-file groups (used by the data validator to report where a problem lives). */
 export const ERA_FILES: Record<string, readonly RawEra[]> = {
@@ -53,6 +54,7 @@ export const ERA_FILES: Record<string, readonly RawEra[]> = {
   "v3-scotland-east": V3_SCOTLAND_EAST,
   "v3-americas-asia": V3_AMERICAS_ASIA,
   "v3-2026": V3_2026,
+  "v4-clubs": V4_CLUBS,
 };
 
 /**

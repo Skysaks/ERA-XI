@@ -1,6 +1,6 @@
 import type { DraftState, FormationId, ModeId, SeasonResult } from "@/types";
 import { formationOf, getFormation } from "@/engine";
-import { getClubEra, getPlayerEra, nationOf, playerIdOf } from "@/data";
+import { currentEraId, getClubEra, getPlayerEra, nationOf, playerIdOf } from "@/data";
 import { eraFacts } from "@/knowledge/facts";
 
 /**
@@ -156,7 +156,7 @@ export interface Discovery {
 export function discoveryOf(draft: DraftState, known: { eras: readonly string[]; nations: readonly string[] }, gamesBefore: number): Discovery | null {
   if (gamesBefore < 1) return null;
   const knownEras = new Set(known.eras);
-  const pickedEras = draft.picks.map((p) => getClubEra(getPlayerEra(p.playerEraId).clubEraId).id);
+  const pickedEras = draft.picks.map((p) => currentEraId(getPlayerEra(p.playerEraId).clubEraId));
   const era = pickedEras.find((id) => !knownEras.has(id) && eraFacts(id).length > 0);
   if (era) return { kind: "era", id: era };
   const knownNations = new Set(known.nations);

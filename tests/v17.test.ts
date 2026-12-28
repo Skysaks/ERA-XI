@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import type { DraftState, MatchResult, ModeId, SeasonResult, TeamRatings } from "@/types";
 import { ENGINE_VERSION, WEEKLY_EVENTS, WEEKLY_META, createDraft, currentOffer, draftRatings, getFormation, isDraftComplete, lineupPlayers, pickOption, runSeason, isModeId } from "@/engine";
-import { ALL_CLUB_ERAS, ALL_PLAYER_IDS, getClub, getClubEra, getPlayer, getPlayerEra, getPlayerEraMeta, loadNationality, nationOf, playerEraIdsOf } from "@/data";
+import { ALL_CLUB_ERAS, ALL_PLAYER_IDS, getClub, getClubEra, getPlayer, getPlayerEra, getPlayerEraMeta, loadNationality, nationOf, playerEraIdsOf, rootEraId } from "@/data";
 import { BALLON_DOR_YEARS, NATION_ERA_RESULTS, SOURCES, eraFacts, factMessage, playerFacts } from "@/knowledge/facts";
 import { ratingWhy, roleSchool } from "@/knowledge/profile";
 import { knowledgeEn } from "@/knowledge/i18n/en";
@@ -67,7 +67,7 @@ describe("dataset identity & metadata", () => {
 
   it("every PlayerEra has rating metadata (version, confidence, rationale)", () => {
     const m = getPlayerEraMeta(ALL_CLUB_ERAS[0]!.playerEraIds[0]!);
-    expect(m.ratingVersion).toBe("r1");
+    expect(m.ratingVersion).toBe("r2");
     expect(["high", "medium", "low"]).toContain(m.ratingConfidence);
     expect(m.ratingRationale.derivedOverall).toBe(getPlayerEra(ALL_CLUB_ERAS[0]!.playerEraIds[0]!).overall);
   });
@@ -82,8 +82,8 @@ describe("knowledge content", () => {
   });
 
   it("every fact is sourced, every nation era has its tournament, every Ballon d'Or id exists", () => {
-    for (const e of ALL_CLUB_ERAS.filter((x) => x.kind === "nation")) expect(NATION_ERA_RESULTS[e.id], e.id).toBeTruthy();
-    for (const id of Object.keys(NATION_ERA_RESULTS)) expect(ALL_CLUB_ERAS.some((e) => e.id === id), id).toBe(true);
+    for (const e of ALL_CLUB_ERAS.filter((x) => x.kind === "nation")) expect(NATION_ERA_RESULTS[rootEraId(e.id)], e.id).toBeTruthy();
+    for (const id of Object.keys(NATION_ERA_RESULTS)) expect(ALL_CLUB_ERAS.some((e) => rootEraId(e.id) === id), id).toBe(true);
     for (const id of Object.keys(BALLON_DOR_YEARS)) expect(getPlayer(id), id).not.toBeNull();
     for (const e of ALL_CLUB_ERAS)
       for (const f of eraFacts(e.id)) {
@@ -121,7 +121,7 @@ describe("knowledge content", () => {
       for (const cat of [en, fr, es] as Record<string, string>[]) expect(cat[`weekly.${ev.id}.name`], ev.id).toBeTruthy();
     }
     for (const [id, m] of Object.entries(WEEKLY_META)) {
-      expect(WEEKLY_EVENTS.some((e) => e.id === id), id).toBe(true);
+      expect(WEEKLY_EVENTS.some((e) => rootEraId(e.id) === id), id).toBe(true);
       if (m.recommend) expect(isModeId(m.recommend), id).toBe(true);
       if (m.school) expect(roleSchool().some((s) => s.id === m.school), id).toBe(true);
     }

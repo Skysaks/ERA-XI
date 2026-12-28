@@ -3,6 +3,7 @@ import { ARCHETYPES, buildAttributes, derivedOverall, parseOverrides } from "./a
 import { ERA_FILES } from "./eras";
 import { europeanCupsOf } from "./champions";
 import { TEAMS } from "./teams";
+import { REVISIONS, REVISION_SINCE, ROW_FIXES } from "./revisions";
 
 /**
  * Dataset registry.
@@ -163,7 +164,7 @@ const clubEras = new Map<string, ClubEra>();
 const eraRows = new Map<string, RowHead[]>();
 const playerEraToEra = new Map<string, string>();
 const players = new Map<string, Player>();
-/** playerId → every PlayerEra id of that identity (precomputed; O(1) lookups). */
+/** playerId → every PlayerEra id of that identity, all engines (precomputed; O(1) lookups). */
 const versionsOf = new Map<string, string[]>();
 
 /**
@@ -171,24 +172,60 @@ const versionsOf = new Map<string, string[]>();
  * arrives with engine v3. Old challenge links (v2) keep replaying on exactly their pool.
  */
 const RAW_FILE = new Map(Object.entries(ERA_FILES).flatMap(([file, eras]) => eras.map((raw) => [raw, file] as const)));
-const RAW_WITH_SINCE = Object.entries(ERA_FILES).flatMap(([file, eras]) => eras.map((raw) => ({ raw, since: file.startsWith("v3-") ? 8 : file.startsWith("v2-") ? 7 : file.startsWith("world-") ? 6 : file.startsWith("more-") || file === "nations" ? 3 : 2 })));
+const RAW_WITH_SINCE = Object.entries(ERA_FILES).flatMap(([file, eras]) => eras.map((raw) => ({ raw, since: file.startsWith("v4-") ? 9 : file.startsWith("v3-") ? 8 : file.startsWith("v2-") ? 7 : file.startsWith("world-") ? 6 : file.startsWith("more-") || file === "nations" ? 3 : 2 })));
 
 const RAW_ERAS_BY_ID = new Map<string, (typeof RAW_WITH_SINCE)[number]["raw"]>(RAW_WITH_SINCE.map(({ raw }) => [`${raw.team}-${raw.start}`, raw]));
-for (const { raw, since } of RAW_WITH_SINCE) {
+/** Revised sides live beside the originals under their own id, so every engine keeps the squad it drew from. */
+const REVISED = `-r${REVISION_SINCE}`;
+/** The id a side was first published under: era texts, honours and saved collections are keyed by it. */
+export const rootEraId = (id: string): string => (id.endsWith(REVISED) ? id.slice(0, -REVISED.length) : id);
+/** Today's version of a side, from any of its ids. */
+export const currentEraId = (id: string): string => (REVISIONS[rootEraId(id)] === undefined ? id : rootEraId(id) + REVISED);
+/** The same for one player's version ("era:player"). */
+export function currentPlayerEraId(id: string): string {
+  const at = id.indexOf(":");
+  const era = id.slice(0, at);
+  const fixed = ROW_FIXES[rootEraId(era)]?.[id.slice(at + 1)];
+  return `${currentEraId(era)}:${fixed ? rowHead(fixed).playerId : id.slice(at + 1)}`;
+}
+
+const signed = (n: number) => (n < 0 ? String(n) : `+${n}`);
+function reviseRow(row: string, delta: number, finishing: number): string {
+  if (!delta && !finishing) return row;
+  const p = row.split("|");
+  p[2] = String(Math.max(50, Math.min(99, Number(p[2]) + delta)));
+  if (finishing) {
+    const own = (p[4] ?? "").split(/\s+/).filter(Boolean);
+    const at = own.findIndex((o) => o.startsWith("fin"));
+    const total = finishing + (at < 0 ? 0 : Number(own[at]!.slice(3)));
+    if (at >= 0) own.splice(at, 1);
+    if (total) own.unshift(`fin${signed(total)}`);
+    p[4] = own.join(" ");
+  }
+  return p.join("|");
+}
+function reviseRows(eraId: string, rows: readonly string[]): string[] {
+  const [letters = "", ...fins] = REVISIONS[eraId]!.split(" ");
+  if (letters.length !== rows.length) throw new Error(`Revision of ${eraId} does not match its squad`);
+  const finishing = new Map(fins.map((f) => f.split(":").map(Number) as [number, number]));
+  return rows.map((row, i) => reviseRow(ROW_FIXES[eraId]?.[rowHead(row).playerId] ?? row, letters.charCodeAt(i) - 109, finishing.get(i) ?? 0));
+}
+
+function register(raw: (typeof RAW_WITH_SINCE)[number]["raw"], rows: readonly string[], id: string, since: number, until?: number) {
   const team = teams.get(raw.team);
   if (!team) throw new Error(`Unknown team ${raw.team}`);
-  const id = `${raw.team}-${raw.start}`;
   if (clubEras.has(id)) throw new Error(`Duplicate era ${id}`);
-  const heads = raw.players.map(rowHead);
+  const heads = rows.map(rowHead);
   const ids = heads.map((h) => `${id}:${h.playerId}`);
   if (new Set(ids).size !== ids.length) throw new Error(`Duplicate player in ${id}`);
   for (const [i, h] of heads.entries()) {
     playerEraToEra.set(ids[i]!, id);
-    if (!players.has(h.playerId)) players.set(h.playerId, { id: h.playerId, name: h.name });
+    if (until === undefined && !players.has(h.playerId)) players.set(h.playerId, { id: h.playerId, name: h.name });
     const list = versionsOf.get(h.playerId);
     if (list) list.push(ids[i]!);
     else versionsOf.set(h.playerId, [ids[i]!]);
   }
+  const file = RAW_FILE.get(raw);
   eraRows.set(id, heads);
   clubEras.set(id, {
     id,
@@ -200,9 +237,18 @@ for (const { raw, since } of RAW_WITH_SINCE) {
     bucket: bucketOf(raw.start, raw.end),
     playerEraIds: ids,
     since,
-    provenance: RAW_FILE.get(raw) === undefined || RAW_FILE.get(raw)!.startsWith("more-") || RAW_FILE.get(raw)!.startsWith("world-") || RAW_FILE.get(raw)!.startsWith("v2-") || RAW_FILE.get(raw)!.startsWith("v3-") ? "expansion" : "core",
+    ...(until === undefined ? {} : { until }),
+    provenance: file === undefined || /^(more|world|v\d+)-/.test(file) ? "expansion" : "core",
     europeanCups: team.kind === "club" ? [...new Set([...(raw.euro ?? []), ...europeanCupsOf(raw.team, raw.start, raw.end)])].sort() : [],
   });
+}
+for (const { raw, since } of RAW_WITH_SINCE) {
+  const id = `${raw.team}-${raw.start}`;
+  if (REVISIONS[id] === undefined) register(raw, raw.players, id, since);
+  else {
+    register(raw, raw.players, id, since, REVISION_SINCE - 1);
+    register(raw, reviseRows(id, raw.players), id + REVISED, REVISION_SINCE);
+  }
 }
 
 // ── lazy PlayerEra materialisation ──
@@ -224,7 +270,8 @@ function materialiseEra(eraId: string) {
   for (const p of squad.filter(twins)) p.shortName = p.name;
 }
 
-export const ALL_CLUB_ERAS: readonly ClubEra[] = [...clubEras.values()];
+/** Every side as it stands today (superseded versions stay reachable by id, for old links only). */
+export const ALL_CLUB_ERAS: readonly ClubEra[] = [...clubEras.values()].filter((e) => e.until === undefined);
 
 export function getClub(id: string): Team {
   const c = teams.get(id);
@@ -259,11 +306,15 @@ export function hasPlayerEra(id: string): boolean {
   return playerEraToEra.has(id);
 }
 
-/** Every PlayerEra id of one player across eras (e.g. Messi 2008–12, 2014–18, 2018–21…), oldest first. */
-export function playerEraIdsOf(playerId: string): string[] {
+/** Every PlayerEra id of one player across eras (e.g. Messi 2008–12, 2014–18, 2018–21…), oldest first; as an engine knew them, or today. */
+export function playerEraIdsOf(playerId: string, engineVersion?: number): string[] {
   const ids = versionsOf.get(playerId);
   if (!ids) return [];
-  return ids.slice().sort((a, b) => getClubEra(playerEraToEra.get(a)!).startYear - getClubEra(playerEraToEra.get(b)!).startYear);
+  const known = (id: string) => {
+    const e = clubEras.get(playerEraToEra.get(id)!)!;
+    return engineVersion === undefined ? e.until === undefined : e.since <= engineVersion && (e.until ?? Infinity) >= engineVersion;
+  };
+  return ids.filter(known).sort((a, b) => getClubEra(playerEraToEra.get(a)!).startYear - getClubEra(playerEraToEra.get(b)!).startYear);
 }
 
 export function getPlayer(playerId: string): Player | null {
@@ -323,7 +374,7 @@ export function nationOf(playerId: string): { code: string; codes: string[]; con
 
 // ── rating metadata (internal) ──
 /** ERA XI's own rating model: era level + role archetype + per-player overrides → attributes → overall. */
-export const RATING_VERSION = "r1";
+export const RATING_VERSION = "r2";
 
 export interface PlayerEraMeta {
   ratingVersion: string;
@@ -360,7 +411,7 @@ export function getPlayerEraMeta(id: string): PlayerEraMeta {
 }
 
 function eraFile(eraId: string): string {
-  const raw = RAW_ERAS_BY_ID.get(eraId);
+  const raw = RAW_ERAS_BY_ID.get(rootEraId(eraId));
   return (raw && RAW_FILE.get(raw)) ?? "unknown";
 }
 
@@ -368,18 +419,23 @@ export function playerIdOf(playerEraId: string): string {
   return playerEraId.slice(playerEraId.indexOf(":") + 1);
 }
 
-/** Eras available to an engine version's draws. */
+const byEngine = new Map<number, readonly ClubEra[]>();
+/** Eras available to an engine version's draws, with the ratings it knew. */
 export function erasForEngine(engineVersion: string): readonly ClubEra[] {
   const v = Number(engineVersion);
-  return ALL_CLUB_ERAS.filter((e) => e.since <= v);
+  const hit = byEngine.get(v);
+  if (hit) return hit;
+  const list = [...clubEras.values()].filter((e) => e.since <= v && (e.until ?? Infinity) >= v);
+  byEngine.set(v, list);
+  return list;
 }
 
 export const DATA_STATS = {
   nations: TEAMS.filter((t) => t.kind === "nation").length,
   teams: teams.size,
   clubs: TEAMS.filter((t) => t.kind === "club").length,
-  eras: clubEras.size,
-  playerEras: playerEraToEra.size,
+  eras: ALL_CLUB_ERAS.length,
+  playerEras: ALL_CLUB_ERAS.reduce((n, e) => n + e.playerEraIds.length, 0),
   players: players.size,
 };
 

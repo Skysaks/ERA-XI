@@ -3,6 +3,7 @@
  * pressing". Built from structured, sourced data (src/data/eraMeta) through localized templates;
  * never generated prose. The data is its own lazy chunk, off the draft path.
  */
+import { rootEraId } from "@/data";
 import { useEffect, useState } from "react";
 import type { EraMetaRaw, HonourCode } from "@/data/eraMeta/types";
 import type { KnowledgeT } from "./catalog";
@@ -26,7 +27,7 @@ export function loadEraContext(): Promise<void> {
 export const eraContextReady = () => meta !== null;
 
 export function eraMetaOf(eraId: string): EraMetaRaw | null {
-  return meta?.[eraId] ?? null;
+  return meta?.[rootEraId(eraId)] ?? null;
 }
 
 /** Most prestigious first: what a fan would say first about the side. */
