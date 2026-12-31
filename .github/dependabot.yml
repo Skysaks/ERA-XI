@@ -8,6 +8,9 @@ updates:
     cooldown:   # laisse le temps de repérer un paquet compromis ; les correctifs de sécurité passent sans attendre
       default-days: 7
     open-pull-requests-limit: 5
+    ignore:   # typescript-eslint n'accepte pas encore TypeScript 7 : à retirer quand il le fera
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
     groups:
       minor-and-patch:
         update-types: [minor, patch]
