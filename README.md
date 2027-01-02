@@ -11,15 +11,22 @@
 
 A one-minute football drafting game. Eleven club + era draws, one pick per draw, auto-placed into your formation, then a 38-match season (max 114 points). The result becomes a self-verifying challenge link: a friend gets the exact same draws and tries to beat your XI.
 
-![Clash of Eras: Brazil 1970 against France 1998](docs/captures/choc-des-epoques.png)
+![Live match, auction, career and scout](docs/captures/arena.png)
 
-**V4.0 at a glance**
+**V5.0 at a glance**
 
 - 16 rulesets (Classic, Daily XI, Football IQ, Nations, Era Lock, Champions, Cult XI, Gauntlet, Blitz…), 13 formations
 - **Live Duel** (1v1, simultaneous hidden picks, server-authoritative) and **Party rooms** (2–8 players)
 - **Your double**: a rival that learns, on your device, how you draft, then plays you on the same draw
 - **Find anything** (`/` or Ctrl/⌘ K): players, sides, modes and settings in one field
-- **Extra Time**: more games around the draft, all offline
+- **Extra Time**: sixteen more games and tools around the draft, all offline, six of them new every day
+  - *Live Match*: ninety minutes on a moving pitch between any two sides, with your orders, your changes, your penalties and a method borrowed from a real coach
+  - *The Auction*: 200 credits, three rivals with habits of their own, eleven shirts, then you play all three
+  - *Another Life*: choose a birth year and live a career among the real dressing rooms of that time
+  - *January Window*: your last season stops halfway, you sign three players, the rest is replayed on the same luck
+  - *Friends' League*: a championship with no account and no server. The league travels in its link and every score is replayed before it enters
+  - *The Scout*: ask for a player in plain words, in three languages, offline
+  - *The Grid*, *Team Sheet*, *Warm-up*: daily knowledge games written by the dataset itself
   - *Dynasty*: found a club in the 1950s–70s and rebuild it for six decades while the squad ages
   - *Legends Cup*: your XI against 31 national sides at their best, groups to final
   - *Clash of Eras*: any side against any other, with the odds and the scorers
@@ -29,7 +36,7 @@ A one-minute football drafting game. Eleven club + era draws, one pick per draw,
 - Dataset: 255 teams (193 clubs, 62 nations), 613 eras from 1930 to the 2026 World Cup, 9,433 player-eras, 6,348 players. ERA XI's own ratings, [checked against real results](docs/data-quality.md) (no commercial game's ratings are used)
 - French, English and Spanish · keyboard, screen reader and read-aloud play
 - One game, every format: offline file, website, installable app, [a tag for another site](docs/INTEGRATION.md), [iOS and Android project](mobile/README.md)
-- Pure TypeScript engine, deterministic seeded draws and simulation, 233 automated tests, end-to-end and two-browser multiplayer playtests
+- Pure TypeScript engine, deterministic seeded draws and simulation, 253 automated tests, end-to-end and two-browser multiplayer playtests
 
 ## Run it
 
@@ -92,6 +99,13 @@ src/
     dynasty.ts, cup.ts, thread.ts, mystery.ts, par.ts   one file per game
     double.ts           a preference model fitted to your own runs, on the device
     i18n.ts, store.ts   texts (three languages side by side), progress on this device
+  arena/        The nine games of V5.0, written once and fed by facts.ts
+    facts.ts            persons, sides and years as the games need them; the only file that knows the dataset
+    grid.ts, sheet.ts, quiz.ts, auction.ts, life.ts, window.ts   one file per game, pure and seeded
+    live.ts             the match minute by minute, with the match engine's chances
+    league.ts           a league as a link: pack, merge, verify
+    scout.ts, words.ts  plain words to filters
+    ui/                 screens; kit.tsx gives them this game's voice
   shell/        What surrounds the game: focus, Back button, voice, frames, installation, sliced work
   multiplayer/  Rooms — framework-free, transport-agnostic
     roomEngine.ts       authoritative pure reducer (applyIntent), redacted snapshots, verified scores
@@ -145,6 +159,10 @@ scripts/        calibration, Playwright playtests, standalone build
 
 - **Dataset is editorial, and the expansion half is less verified** (see `ratingConfidence`). The 122 eras added in V1.3 were authored from football knowledge with a validator (structure, positions, levels, namesakes) and only partial source checks (some finals line-ups and federation squad lists). Expect a few wrong squad members or debatable levels, especially pre-1980. `data-authoring/GUIDE.md` + `scripts/validate-data.ts` are the correction workflow. 9,433 PlayerEras with judgement-based levels; attributes come from 19 archetype templates plus per-player traits. Credible enough for real dilemmas, not a statistics product. Pre-1980 ratings carry `ratingConfidence: low`. Some classic squads have only 11–12 players (listed in `docs/data-quality.md`).
 - **V2.0 and V3.0 eras were cross-checked, not line-by-line verified.** V3.0 World Cup squads were compared with the open Fjelstul World Cup Database (1,451 rows, about 99% agreement after corrections) and the 2026 squads with an open squad list; club squads were checked by name, nationality and age, which cannot catch every wrong season. 58 club eras have no coach or honours shown, because those were not checked. Six identity merges are known (`julio-cesar`, `poulsen`, `danilo`, `perea`, `vargas`, `toni`): their ids stay as they are so old links replay, and Extra Time tells the men apart. Coverage is Europe-heavy: 78% of PlayerEras by team country (South America 13%, Africa 4.3%, Asia/Oceania 2.5%, North/Central America 2.1%).
+- **Live matches are seen by machines, not yet by ears.** The crowd and the whistle are synthesised on the device and the commentary uses its voices: both were run, not listened to, on real phones.
+- **A league link is honest about scores, not about attempts.** Every score is replayed before it enters, so none can be invented; the first finished draft is the one kept on a device, but clearing the browser gives a second go.
+- **Another Life covers births from 1947 to 1994**, the years for which the dataset has enough clubs. Divisions are completed with unnamed sides. Results and honours are fiction, and the screen says so.
+- **The Scout knows a vocabulary, not a language.** What it did not understand is listed under the answer.
 - **Extra Time progress is local** (its own storage key). The daily puzzles use the UTC date, like the Daily XI. The Par of the draw is a local search: the XI shown is the best one found, not a proof that none is better.
 - **Keeper trap.** A draft can end without a goalkeeper if every keeper offered is skipped; it is heavily punished (by design) and flagged three ways, but it remains the most common cause of very low scores in bot testing.
 - **Real team and player names** are used as plain text (opponents included). Names are isolated in `teams.ts` / `opponents.ts` for a licensing pass; no crests or photos.

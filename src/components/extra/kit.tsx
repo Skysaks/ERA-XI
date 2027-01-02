@@ -8,6 +8,7 @@ import { nationName } from "@/knowledge/nations";
 import { gameText, type GameKey } from "@/games/i18n";
 import { fold, getPerson, rankBy, searchPersons, type Person } from "@/games/world";
 import { ALL_CLUB_ERAS } from "@/data";
+import type { ArenaScreen } from "@/arena/games";
 
 export type ExtraScreen =
   | { id: "hub" }
@@ -17,7 +18,8 @@ export type ExtraScreen =
   | { id: "cup" }
   | { id: "double" }
   | { id: "clash"; a?: string; b?: string }
-  | { id: "almanac"; person?: string; era?: string };
+  | { id: "almanac"; person?: string; era?: string }
+  | ArenaScreen;
 
 /** "pays de Galles" opens a line here: capital first. */
 const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -168,11 +170,9 @@ export function SearchBox<T>({ label, find, keyOf, textOf, metaOf, onPick, autoF
       {fold(q).trim().length >= 2 && (
         <ul id={id} role="listbox" aria-label={label} className="flex flex-col overflow-hidden rounded-[12px] border border-line bg-ink-2">
           {rows.map((x, i) => (
-            <li key={keyOf(x)} id={`${id}-${i}`} role="option" aria-selected={i === at}>
-              <button type="button" tabIndex={-1} onClick={() => pick(x)} className={`flex min-h-11 w-full items-center justify-between gap-3 px-4 text-left text-[15px] ${i === at ? "bg-chalk/[0.08]" : "hover:bg-chalk/[0.05]"}`}>
-                <span className="min-w-0 truncate">{textOf(x)}</span>
-                {metaOf && <span className="shrink-0 text-[12px] text-ash tnum">{metaOf(x)}</span>}
-              </button>
+            <li key={keyOf(x)} id={`${id}-${i}`} role="option" aria-selected={i === at} onClick={() => pick(x)} className={`flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 px-4 text-left text-[15px] ${i === at ? "bg-chalk/[0.08]" : "hover:bg-chalk/[0.05]"}`}>
+              <span className="min-w-0 truncate">{textOf(x)}</span>
+              {metaOf && <span className="shrink-0 text-[12px] text-ash tnum">{metaOf(x)}</span>}
             </li>
           ))}
           {rows.length === 0 && <li className="px-4 py-3 text-[13px] text-ash">{g("search.none")}</li>}
@@ -202,7 +202,7 @@ export function SideSearch({ onPick, filter, label }: { onPick: (eraId: string) 
 }
 
 /** Shares through the system sheet, or copies. */
-export function ShareButton({ text, className = "" }: { text: () => string; className?: string }) {
+export function ShareButton({ text, label, className = "" }: { text: () => string; label?: string; className?: string }) {
   const { g } = useExtra();
   const [copied, setCopied] = useState(false);
   const run = async () => {
@@ -222,7 +222,7 @@ export function ShareButton({ text, className = "" }: { text: () => string; clas
   };
   return (
     <button type="button" onClick={() => void run()} className={`flex h-[54px] items-center justify-center rounded-[12px] border border-chalk/20 px-4 font-display text-[20px] font-bold uppercase tracking-[0.04em] hover:border-chalk/45 ${className}`}>
-      <span aria-live="polite">{copied ? g("copied") : g("share")}</span>
+      <span aria-live="polite">{copied ? g("copied") : (label ?? g("share"))}</span>
     </button>
   );
 }

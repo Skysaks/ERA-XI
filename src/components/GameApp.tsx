@@ -160,6 +160,13 @@ function pushGameEntry() {
   }
 }
 
+/** Draws that belong to a league between friends (src/arena/leagueGame.ts). */
+const LEAGUE_SEED = /^lg[a-z2-9]{8}\d$/;
+/** The league carried by the address, if any: #l-<league>. */
+function leagueInAddress(): string | null {
+  return /^#l-([A-Za-z0-9_-]{20,})$/.exec(window.location.hash)?.[1] ?? null;
+}
+
 const landingAt = typeof performance === "undefined" ? 0 : performance.now();
 let sessionRuns = 0;
 let firstPlayTracked = false;
@@ -252,7 +259,11 @@ export function GameApp({
     if (hasCatalog(bootLang)) go();
     else loadCatalog(bootLang).then(go, go);
     track({ name: "landing_view", hasChallenge: Boolean(initialToken) });
-    if (initialToken) {
+    const league = leagueInAddress();
+    if (league) {
+      resetUrl?.();
+      setExtra([{ id: "league", code: league }]);
+    } else if (initialToken) {
       const d = decodeChallenge(initialToken);
       track({ name: "challenge_opened", valid: d.ok, reason: d.ok ? undefined : d.reason });
     } else {
@@ -468,6 +479,7 @@ export function GameApp({
     next = addFeed(next, feed);
     saveProfile(next);
     setProfile(next);
+    if (token && LEAGUE_SEED.test(cfg.seed)) void import("@/arena/store").then((m) => setLeagueDone(m.collectRun(token)));
     pickQueue.settle({ engineVersion: cfg.engineVersion, seed: cfg.seed, rulesetId: cfg.mode }, result.points, null);
     sessionRuns++;
     track({ name: "session_runs", count: sessionRuns });
@@ -575,6 +587,36 @@ export function GameApp({
     setExtra([]);
     dispatch({ type: "OPEN_CHALLENGE", challenge: d.challenge });
   }, []);
+
+  const [leagueDone, setLeagueDone] = useState<string | null>(null);
+  const playRound = useCallback(
+    (id: string, round: number) => {
+      void import("@/arena/leagueGame").then((m) => {
+        setExtra([]);
+        setLeagueDone(null);
+        start(m.leagueConfig(id, round));
+      });
+    },
+    [start],
+  );
+  // The league is in the part of the address that never reaches a server.
+  const leagueUrl = useCallback(
+    (code: string) => {
+      const url = buildChallengeUrl("x");
+      return `${url.includes("#") ? url.slice(0, url.indexOf("#")) : `${window.location.origin}/`}#l-${code}`;
+    },
+    [buildChallengeUrl],
+  );
+  useEffect(() => {
+    const onHash = () => {
+      const code = leagueInAddress();
+      if (!code) return;
+      resetUrl?.();
+      openExtra({ id: "league", code });
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, [openExtra, resetUrl]);
 
   /** Same seed, new decisions. Daily/challenge rules still apply (an official Daily is never overwritten). */
   const runItBack = useCallback(() => {
@@ -837,7 +879,7 @@ export function GameApp({
 
   const content = (() => {
     const top = extra.at(-1);
-    if (top && !room) return <LazyExtraTime screen={top} go={openExtra} onBack={closeExtra} mine={lastXI} runs={pastRuns} formation={profile.prefs.formation} onPlayToken={openToken} />;
+    if (top && !room) return <LazyExtraTime screen={top} go={openExtra} onBack={closeExtra} mine={lastXI} runs={pastRuns} formation={profile.prefs.formation} onPlayToken={openToken} onRound={playRound} leagueUrl={leagueUrl} />;
     if (room) {
       return (
         <LazyDuelApp
@@ -1022,6 +1064,7 @@ export function GameApp({
             }}
             onRunItBack={runItBack}
             onCup={() => openExtra({ id: "cup" })}
+            onLeague={leagueDone ? () => openExtra({ id: "league", open: leagueDone }) : undefined}
             onAnalysis={() => {
               track({ name: "analysis_opened", ...cfgProps(state.draft.config) });
               setAnalysis(true);

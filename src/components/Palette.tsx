@@ -11,6 +11,8 @@ import { fold, searchPersons, warmPersons } from "@/games/world";
 import { inSlices } from "@/shell/slices";
 import { useDialog } from "@/shell/a11y";
 import { voiceAvailable } from "@/shell/voice";
+import { ARENA_GAMES } from "@/arena/games";
+import { arenaText } from "@/arena/i18n";
 import { SearchIcon } from "./SearchIcon";
 import { useExtra, useSideSearch, type ExtraScreen } from "./extra/kit";
 
@@ -58,6 +60,7 @@ export function Palette({ typed, onClose, settings, onSettings, onMode, onExtra 
   const fixed = useMemo<Item[]>(() => {
     const onOff = (v: boolean) => g(v ? "find.on" : "find.off");
     const games = (["dynasty", "double", "cup", "clash", "thread", "mystery", "almanac"] as const).map((x) => ({ id: `x-${x}`, name: g(`${x}.name`), kind: g("find.game"), run: () => onExtra({ id: x }) }));
+    const arena: Item[] = ARENA_GAMES.map((x) => ({ id: `x-${x}`, name: arenaText(lang, `${x}.name`), kind: g("find.game"), run: () => onExtra({ id: x }) }));
     const first: ModeId[] = ["classic", "daily", "weekly"];
     const modes = [...first, ...MODE_IDS.filter((m) => !first.includes(m))].map((m) => ({ id: `m-${m}`, name: t(`mode.${m}.name`), kind: g("find.mode"), run: () => onMode(m) }));
     const toggles: Item[] = [
@@ -66,19 +69,22 @@ export function Palette({ typed, onClose, settings, onSettings, onMode, onExtra 
       ...(voiceAvailable() ? [{ id: "s-voice", name: g("find.voice"), kind: g("find.setting"), note: onOff(settings.voice), stay: true, run: () => onSettings({ voice: !settings.voice }) }] : []),
       ...LANGS.filter((l) => l !== lang).map((l) => ({ id: `l-${l}`, name: LANG_NAME[l], kind: g("find.setting"), also: "langue language idioma", stay: true, run: () => setLang(l) })),
     ];
-    return [...modes.slice(0, 3), ...games, ...modes.slice(3), ...toggles];
+    return [...modes.slice(0, 3), ...arena, ...games, ...modes.slice(3), ...toggles];
   }, [g, t, lang, setLang, settings.highContrast, settings.largeText, settings.voice, onExtra, onMode, onSettings]);
 
   const items = useMemo<Item[]>(() => {
     const f = fold(query).trim();
-    if (!f) return fixed.slice(0, 10);
+    if (!f) return fixed.slice(0, 12);
     const hit = fixed.filter((x) => fold(`${x.name} ${x.also ?? ""}`).split(/\s+/).some((w) => w.startsWith(f)) || fold(x.name).includes(f)).slice(0, 5);
     if (f.length < 2) return hit;
     const people = searchPersons(f, 7).map((p) => ({ id: `p-${p.id}`, name: p.name, kind: g("find.player"), note: `${t(`pos.${p.position}`)} · ${p.peak}`, run: () => onExtra({ id: "almanac", person: p.id }) }));
     const teams = sides(f, 6).map((e) => ({ id: `t-${e}`, name: side(e), kind: g("find.side"), run: () => onExtra({ id: "almanac", era: e }) }));
     const exact = teams.some((x) => fold(x.name).startsWith(f));
-    return [...hit, ...(exact ? [...teams, ...people] : [...people, ...teams])];
-  }, [query, fixed, g, t, sides, side, onExtra]);
+    // A sentence rather than a name: hand it to the Scout.
+    const scout: Item[] = f.split(/\s+/).length > 2 ? [{ id: "x-ask", name: `${arenaText(lang, "scout.name")}: ${query.trim()}`, kind: g("find.game"), run: () => onExtra({ id: "scout", q: query }) }] : [];
+    const names = [...hit, ...(exact ? [...teams, ...people] : [...people, ...teams])];
+    return names.length > 2 ? [...names, ...scout] : [...scout, ...names];
+  }, [query, fixed, g, t, lang, sides, side, onExtra]);
 
   const cursor = Math.min(at, Math.max(0, items.length - 1));
   useEffect(() => {

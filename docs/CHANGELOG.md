@@ -263,3 +263,41 @@ Old links replay on their own pool and their own ratings (v2–v8 unchanged, `te
 | Longest block, result screen | 277 ms | 111 ms |
 
 The wordmark is printed in the page before the script is read; superseded ratings load only when an old link asks for them; long searches run in slices of 9 ms.
+
+## V5.0 — the match, the market and the friends (engine v9, unchanged)
+
+Nothing moves in the draft or the season: every link, record and daily of V4.0 replays as it was. Nine games join Extra Time, `src/arena/`, each in English, French and Spanish.
+
+**On the pitch**
+
+- **Live Match.** Any two sides of the dataset, or your last XI, for ninety minutes on a moving pitch. Four orders, three changes from the real squad, penalties you aim, legs that tire, and a method borrowed from a coach whose style is documented in the era data. Left alone, the match gives the same chances as the match engine (measured: 0.58 against 0.57 and the like; a test keeps it within 7 points).
+- A crowd made of filtered noise and a whistle, no sound file; commentary spoken by the device. Space pauses, keys 1 to 4 give the orders.
+- **The Auction.** 200 credits, eleven shirts, three rivals who spend differently. Ascending bids, one player per shirt, then a round robin you can play live.
+- **January Window.** Your last season stops after nineteen matches. Three signings out of eight, then the second half on the same fixtures with the same luck, and the list of results that changed.
+- **Another Life.** Born in the year you choose, seventeen years old in the dressing rooms of that time: the clubs, the men in your way and the team-mates are the dataset's, the results are yours. Two taps a season. One life a day is the same for everyone.
+
+**In the head**
+
+- **The Grid.** Three rows, three columns, nine tries. The rarer the answer, the better. Columns are only drawn when every square has real answers. Two players on one phone play it as noughts and crosses.
+- **Team Sheet.** One great side, three minutes, every name you remember; a surname is enough.
+- **Warm-up.** Ten questions written and checked by the data, for speed or without a clock.
+- **The Scout.** "French midfielder from Juventus, never at Real Madrid": plain words in, filters out, offline, with what it understood and what it did not. Also from the search field.
+
+**With friends**
+
+- **Friends' League.** Three, five or eight drafts on shared draws, ten points for the best of each. No account and no server: the league is its link. Two copies always merge into the same table whatever the order, and every score is replayed before it enters.
+
+**Around**
+
+- The hub shows the day at a glance and shares it as one card.
+- A player looked up from a game opens over it; the game is still there underneath.
+- Keyboard and screen reader keep their place when a step replaces another. axe-core finds nothing on the twenty-five screens and states measured, phone and desktop.
+- 20 new tests: dead squares, debts at the auction, invented scores, sides signed in the wrong year, live odds.
+
+| Opening a screen, 4× slowed processor | |
+|---|---|
+| Extra Time | 120 ms |
+| The Grid, first time | 126 ms |
+| First lot of the auction | 162 ms |
+| Every other new screen | under 110 ms |
+| Live match | 60 images a second |

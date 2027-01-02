@@ -32,6 +32,8 @@ interface ResultProps {
   onAnalysis: () => void;
   /** Take this XI to the Legends Cup. */
   onCup?: () => void;
+  /** This draft was a round of a league between friends. */
+  onLeague?: () => void;
   onHome: () => void;
   /** Achievements unlocked by this run — shown as one quiet line, never a popup. */
   achievements?: string[];
@@ -185,7 +187,7 @@ export function AchievementLine({ ids }: { ids: string[] }) {
   );
 }
 
-export function ResultScreen({ draft, result, record, ptsLabel, rival, onChallenge, onPlayAgain, onRunItBack, onAnalysis, onCup, onHome, achievements = [], practice = false, favourite = false, onFavourite, discovery = null, turning = null, onReplayFrom, onCelebrate }: ResultProps) {
+export function ResultScreen({ draft, result, record, ptsLabel, rival, onChallenge, onPlayAgain, onRunItBack, onAnalysis, onCup, onLeague, onHome, achievements = [], practice = false, favourite = false, onFavourite, discovery = null, turning = null, onReplayFrom, onCelebrate }: ResultProps) {
   const { t, lang } = useI18n();
   const perfect = result.format === "league" && result.points === result.maxPoints;
   const formation = getFormation(formationOf(draft));
@@ -270,6 +272,14 @@ export function ResultScreen({ draft, result, record, ptsLabel, rival, onChallen
         <div className="mt-2">
           <RatingsRow result={result} />
         </div>
+        {onLeague && (
+          <button type="button" onClick={onLeague} data-league-back className="mt-3 flex min-h-[56px] w-full items-center justify-between rounded-[12px] bg-pitch px-4 text-left font-display text-[20px] font-bold hover:bg-pitch-line/70">
+            {t("result.league")}
+            <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden className="text-volt">
+              <path d="m7.5 4 6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+        )}
         {onCup && result.format === "league" && (
           <Suspense fallback={null}>
             <LazyParOfDraw draft={draft} onCup={onCup} />

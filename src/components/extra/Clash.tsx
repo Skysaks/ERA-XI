@@ -5,6 +5,7 @@ import type { FormationId, PlayerEra } from "@/types";
 import { ALL_CLUB_ERAS, getClub, getClubEra } from "@/data";
 import { eraStrength, freshSeed, getFormation, rngFor } from "@/engine";
 import { chances, eraSide, playMatch, sideFrom, type Match, type Side } from "@/games/match";
+import { arenaText } from "@/arena/i18n";
 import { Pitch } from "../Pitch";
 import { Button } from "../ui";
 import { MatchCard } from "./MatchCard";
@@ -12,8 +13,8 @@ import { ShareButton, Shell, SideRow, SideSearch, useExtra } from "./kit";
 
 const ME = "me";
 
-export function Clash({ onBack, mine, a: a0, b: b0 }: { onBack: () => void; mine: { formation: FormationId; lineup: PlayerEra[] } | null; a?: string; b?: string }) {
-  const { g, side } = useExtra();
+export function Clash({ onBack, mine, a: a0, b: b0, onLive }: { onBack: () => void; onLive: (a: string, b: string) => void; mine: { formation: FormationId; lineup: PlayerEra[] } | null; a?: string; b?: string }) {
+  const { g, side, lang } = useExtra();
   const [pair, setPair] = useState<[string, string]>(() => {
     // Two great sides that never met, so the first tap is already a match.
     const rng = rngFor(freshSeed(), "clash");
@@ -85,6 +86,9 @@ export function Clash({ onBack, mine, a: a0, b: b0 }: { onBack: () => void; mine
 
       <Button onClick={kick} className="mt-4 h-[62px] w-full text-[26px]">
         {games.length ? g("clash.again") : g("clash.kick")}
+      </Button>
+      <Button variant="secondary" onClick={() => onLive(pair[0], pair[1])} className="mt-2 h-[54px] w-full text-[20px]" data-clash-live>
+        {arenaText(lang, "live.watch")}
       </Button>
       {last && (
         <section className="mt-3 flex flex-col gap-2">
